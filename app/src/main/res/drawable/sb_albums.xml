@@ -26,13 +26,13 @@
         <clip-path
             android:pathData="M-2,-2 H26 V26 H-2 Z M7.6,5 A2.6,2.6 0 0 0 5,7.6 V20.4 A2.6,2.6 0 0 0 7.6,23 H20.4 A2.6,2.6 0 0 0 23,20.4 V7.6 A2.6,2.6 0 0 0 20.4,5 Z" />
         <path
-            android:fillColor="#000000"
+            android:fillColor="#FFFFFF"
             android:fillType="evenOdd"
             android:pathData="M3.6,2 H16.4 A1.6,1.6 0 0 1 18,3.6 V16.4 A1.6,1.6 0 0 1 16.4,18 H3.6 A1.6,1.6 0 0 1 2,16.4 V3.6 A1.6,1.6 0 0 1 3.6,2 Z M10,3.83 A6.17,6.17 0 1 0 10,16.17 A6.17,6.17 0 1 0 10,3.83 Z" />
     </group>
 
     <path
-        android:fillColor="#000000"
+        android:fillColor="#FFFFFF"
         android:fillType="evenOdd"
         android:pathData="M7.6,6 H20.4 A1.6,1.6 0 0 1 22,7.6 V20.4 A1.6,1.6 0 0 1 20.4,22 H7.6 A1.6,1.6 0 0 1 6,20.4 V7.6 A1.6,1.6 0 0 1 7.6,6 Z M14,7.83 A6.17,6.17 0 1 0 14,20.17 A6.17,6.17 0 1 0 14,7.83 Z M14,12.63 A1.37,1.37 0 1 0 14,15.37 A1.37,1.37 0 1 0 14,12.63 Z" />
 

@@ -86,6 +86,15 @@
     <string name="local_network_permission_rationale_message">Die App benötigt die Berechtigung zum Zugriff auf das lokale Netzwerk, um Server im lokalen Netzwerk zu finden und mit diesen Servern kommunizieren zu können. Ohne diese Berechtigung funktioniert die App nicht.</string>
     <string name="local_network_permission_rationale_cancel">App beenden</string>
 
+    <string name="browse_favorites">Favoriten</string>
+    <string name="browse_library">Bibliothek</string>
+    <string name="browse_radio">Radio</string>
+    <string name="browse_random_play">Zufall</string>
+    <string name="browse_play_all">Alle abspielen</string>
+
+    <string name="browse_no_player_title">Kein Wiedergabegerät gefunden</string>
+    <string name="browse_no_player_subtitle">Bitte prüfen, ob eine Netzverbindung vorhanden und mindestens ein Wiedergabegerät am Server angemeldet ist.</string>
+
     <string name="local_player_notification_title_disconnected">Lokale Wiedergabe getrennt</string>
     <string name="local_player_notification_title_stopped">Lokale Wiedergabe bereit</string>
     <string name="local_player_notification_title_playing">Lokale Wiedergabe läuft</string>

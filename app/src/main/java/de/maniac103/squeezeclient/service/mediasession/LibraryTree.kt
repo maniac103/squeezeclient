@@ -60,6 +60,18 @@ class LibraryTree(
         iconResId = R.mipmap.ic_launcher
     )
 
+    fun getInfoRootChild(
+        titleResId: Int,
+        subTitleResId: Int
+    ): LibraryResult<ImmutableList<MediaItem>> {
+        val item = folderItem(
+            node = LibraryTreeNode.InfoItem(titleResId, subTitleResId),
+            title = context.getString(R.string.browse_info),
+            iconResId = R.drawable.ic_info_24dp
+        )
+        return LibraryResult.ofItemList(listOf(item), null)
+    }
+
     suspend fun getChildren(
         playerId: PlayerId?,
         parentId: String,
@@ -69,16 +81,13 @@ class LibraryTree(
         val node = parentId.toTreeNode()
             ?: return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
 
+        if (node is LibraryTreeNode.InfoItem) {
+            val item = infoItem(node.titleResId, node.subTitleResId)
+            return LibraryResult.ofItemList(listOf(item), null)
+        }
+
         if (playerId == null) {
-            return if (node == LibraryTreeNode.Root) {
-                val noServerInfo = infoItem(
-                    titleResId = R.string.browse_no_player_title,
-                    subTitleResId = R.string.browse_no_player_subtitle
-                )
-                LibraryResult.ofItemList(listOf(noServerInfo), null)
-            } else {
-                LibraryResult.ofError(SessionError.ERROR_SESSION_DISCONNECTED)
-            }
+            return LibraryResult.ofError(SessionError.ERROR_SESSION_DISCONNECTED)
         }
 
         return when (node) {

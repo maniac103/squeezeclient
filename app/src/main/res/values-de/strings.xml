@@ -90,10 +90,15 @@
     <string name="browse_library">Bibliothek</string>
     <string name="browse_radio">Radio</string>
     <string name="browse_random_play">Zufall</string>
+    <string name="browse_info">Information</string>
     <string name="browse_play_all">Alle abspielen</string>
 
+    <string name="browse_setup_needed_title">Server-Einrichtung erforderlich</string>
+    <string name="browse_setup_needed_subtitle">Da die Medienbibliothek serverseitig zur Verfügung gestellt wird, muss die Verbindung zum Lyrion-Server eingerichtet werden, bevor Inhalte verfügbar werden können.</string>
     <string name="browse_no_player_title">Kein Wiedergabegerät gefunden</string>
     <string name="browse_no_player_subtitle">Bitte prüfen, ob eine Netzverbindung vorhanden und mindestens ein Wiedergabegerät am Server angemeldet ist.</string>
+    <string name="browse_local_player_disabled_title">Lokale Wiedergabe deaktiviert</string>
+    <string name="browse_local_player_disabled_subtitle">Die lokale Wiedergabe muss aktiviert werden, um die Musikbibliothek anzeigen zu können.</string>
 
     <string name="local_player_notification_title_disconnected">Lokale Wiedergabe getrennt</string>
     <string name="local_player_notification_title_stopped">Lokale Wiedergabe bereit</string>

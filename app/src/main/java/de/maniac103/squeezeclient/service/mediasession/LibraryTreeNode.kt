@@ -48,6 +48,16 @@ sealed interface LibraryTreeNode {
     data object Radio : BrowseTreeNode("sc:radio")
 
     @Serializable
+    data class InfoItem(val titleResId: Int, val subTitleResId: Int) : LibraryTreeNode {
+        override val browsable get() = false
+        override val playable get() = false
+        override fun toMediaId() = encodeToId(PREFIX)
+        companion object {
+            internal const val PREFIX = "sc:i:"
+        }
+    }
+
+    @Serializable
     data class HomeMenuItem(val id: String, val title: String) : LibraryTreeNode {
         override val browsable get() = true
         override val playable get() = false
@@ -90,6 +100,9 @@ fun String.toTreeNode(): LibraryTreeNode? = when {
 
     startsWith(LibraryTreeNode.BrowseItem.PREFIX) ->
         decodeToNode<LibraryTreeNode.BrowseItem>(LibraryTreeNode.BrowseItem.PREFIX)
+
+    startsWith(LibraryTreeNode.InfoItem.PREFIX) ->
+        decodeToNode<LibraryTreeNode.InfoItem>(LibraryTreeNode.InfoItem.PREFIX)
 
     else -> null
 }

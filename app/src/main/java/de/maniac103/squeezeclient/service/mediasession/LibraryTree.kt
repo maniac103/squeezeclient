@@ -60,6 +60,18 @@ class LibraryTree(
         iconResId = R.mipmap.ic_launcher
     )
 
+    fun getInfoRootChild(
+        titleResId: Int,
+        subTitleResId: Int
+    ): LibraryResult<ImmutableList<MediaItem>> {
+        val item = folderItem(
+            node = LibraryTreeNode.InfoItem(titleResId, subTitleResId),
+            title = context.getString(R.string.browse_info),
+            iconResId = R.drawable.ic_info_24dp
+        )
+        return LibraryResult.ofItemList(listOf(item), null)
+    }
+
     suspend fun getChildren(
         playerId: PlayerId?,
         parentId: String,
@@ -70,15 +82,7 @@ class LibraryTree(
             ?: return LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
 
         if (playerId == null) {
-            return if (node == LibraryTreeNode.Root) {
-                val noServerInfo = infoItem(
-                    titleResId = R.string.browse_no_player_title,
-                    subTitleResId = R.string.browse_no_player_subtitle
-                )
-                LibraryResult.ofItemList(listOf(noServerInfo), null)
-            } else {
-                LibraryResult.ofError(SessionError.ERROR_SESSION_DISCONNECTED)
-            }
+            return LibraryResult.ofError(SessionError.ERROR_SESSION_DISCONNECTED)
         }
 
         return when (node) {
@@ -119,6 +123,11 @@ class LibraryTree(
                     page = page,
                     pageSize = pageSize
                 )
+
+            is LibraryTreeNode.InfoItem -> {
+                val item = infoItem(node.titleResId, node.subTitleResId)
+                LibraryResult.ofItemList(listOf(item), null)
+            }
 
             is LibraryTreeNode.BrowseItem -> {
                 if (node.go == null) {
@@ -199,14 +208,12 @@ class LibraryTree(
         return MediaSession.MediaItemsWithStartPosition(resolvedItems, 0, C.TIME_UNSET)
     }
 
-    suspend fun processAddMediaItems(
-        playerId: PlayerId?,
-        inputItems: List<MediaItem>
-    ) = if (playerId == null) {
-        emptyList()
-    } else {
-        handleIncomingItems(playerId, inputItems, false)
-    }
+    suspend fun processAddMediaItems(playerId: PlayerId?, inputItems: List<MediaItem>) =
+        if (playerId == null) {
+            emptyList()
+        } else {
+            handleIncomingItems(playerId, inputItems, false)
+        }
 
     private suspend fun handleIncomingItems(
         playerId: PlayerId,

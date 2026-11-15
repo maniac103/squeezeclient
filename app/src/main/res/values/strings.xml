@@ -86,10 +86,15 @@
     <string name="browse_library">Library</string>
     <string name="browse_radio">Radio</string>
     <string name="browse_random_play">Random</string>
+    <string name="browse_info">Information</string>
     <string name="browse_play_all">Play all</string>
 
-    <string name="browse_no_player_title">No player found</string>
-    <string name="browse_no_player_subtitle">Ensure you have a working network connection and there is at least one player registered to the server.</string>
+    <string name="browse_setup_needed_title">Server setup required</string>
+    <string name="browse_setup_needed_subtitle">Setting up the connection to the Lyrion server in the app settings is required for content to get available.</string>
+    <string name="browse_no_player_title">Player not found</string>
+    <string name="browse_no_player_subtitle">Ensure you have a working network connection.</string>
+    <string name="browse_local_player_disabled_title">Local player disabled</string>
+    <string name="browse_local_player_disabled_subtitle">Local playback needs to be enabled for browsing library content.</string>
 
     <string name="local_player_notification_title_disconnected">Local player disconnected</string>
     <string name="local_player_notification_title_stopped">Local player ready</string>

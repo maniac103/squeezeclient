@@ -18,6 +18,7 @@
 package de.maniac103.squeezeclient.ui.maincontent
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
@@ -94,7 +95,7 @@ fun Breadcrumbs(
                     val alphaModifier = Modifier.graphicsLayer {
                         alpha = state.backProgress
                             ?.takeIf { index == items.size - 1 }
-                            ?.let { 1F - it }
+                            ?.let { 1F - EaseOut.transform(it) }
                             ?: 1F
                     }
 

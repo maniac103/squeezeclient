@@ -18,9 +18,7 @@
 package de.maniac103.squeezeclient.ui.maincontent
 
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.EaseInOutCubic
-import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.EaseInOutQuad
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -51,59 +49,28 @@ internal val LocalMainContentAnimationState = staticCompositionLocalOf {
 
 internal fun mainContentEnter() = slideInHorizontally(
     initialOffsetX = { it },
-    animationSpec = tween(
-        durationMillis = 300,
-        easing = EaseInOut
-    )
-) + fadeIn(
-    initialAlpha = 0.5f,
-    animationSpec = tween(
-        durationMillis = 300,
-        easing = EaseOutCubic
-    )
+    animationSpec = tween(durationMillis = 300)
 )
 
 internal fun mainContentExit() = slideOutHorizontally(
-    targetOffsetX = { -it },
-    animationSpec = tween(
-        durationMillis = 300,
-        easing = EaseInOut
-    )
+    targetOffsetX = { -it / 2 },
+    animationSpec = tween(durationMillis = 300)
 ) + fadeOut(
-    targetAlpha = 0.5f,
-    animationSpec = tween(
-        durationMillis = 300,
-        easing = EaseOutCubic
-    )
+    targetAlpha = 0.7f,
+    animationSpec = tween(durationMillis = 300)
 )
 
 internal fun mainContentPopEnter() = slideInHorizontally(
-    initialOffsetX = { -it },
-    animationSpec = tween(
-        durationMillis = 300,
-        easing = EaseInOut
-    )
+    initialOffsetX = { -it / 2 },
+    animationSpec = tween(durationMillis = 300)
 ) + fadeIn(
-    initialAlpha = 0.5f,
-    animationSpec = tween(
-        durationMillis = 300,
-        easing = EaseOutCubic
-    )
+    initialAlpha = 0.7f,
+    animationSpec = tween(durationMillis = 300)
 )
 
 internal fun mainContentPopExit() = slideOutHorizontally(
     targetOffsetX = { it },
-    animationSpec = tween(
-        durationMillis = 300,
-        easing = EaseInOut
-    )
-) + fadeOut(
-    targetAlpha = 0.5f,
-    animationSpec = tween(
-        durationMillis = 200,
-        delayMillis = 200,
-        easing = EaseOutCubic
-    )
+    animationSpec = tween(durationMillis = 300)
 )
 
 internal fun <T> mainContentPageAnimationSpec(
@@ -112,5 +79,5 @@ internal fun <T> mainContentPageAnimationSpec(
 ): FiniteAnimationSpec<T> = tween(
     durationMillis = if (isPredictiveBack) 100 else 0,
     delayMillis = if (targetState == EnterExitState.Visible) 300 else 0,
-    easing = EaseInOutCubic
+    easing = EaseInOutQuad
 )

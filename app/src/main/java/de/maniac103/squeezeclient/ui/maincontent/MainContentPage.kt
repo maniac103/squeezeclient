@@ -132,7 +132,7 @@ fun MainContentPage(
 
     val elevation = transition.animateDp(
         transitionSpec = { mainContentPageAnimationSpec(targetState, isPredictiveBack) },
-        targetValueByState = { state -> targetValueByState(state, 4.dp, 0.dp) },
+        targetValueByState = { state -> targetValueByState(state, 8.dp, 0.dp) },
         label = "main-content-elevation"
     )
 

@@ -153,8 +153,8 @@ data class NowPlayingUiState(
     val album: String?,
     val artwork: ArtworkItem?,
     private val playbackStartTimestamp: Instant?,
-    private val playPosition: Float,
-    val durationSeconds: Float,
+    private val playPosition: Float?,
+    val durationSeconds: Float?,
     val isPlaying: Boolean,
     val playbackControlsEnabled: Boolean,
     val playPauseEnabled: Boolean,
@@ -176,6 +176,7 @@ data class NowPlayingUiState(
         val position = playbackStartTimestamp
             ?.let { (Clock.System.now() - it).toDouble(DurationUnit.SECONDS).toFloat() }
             ?: playPosition
+            ?: 0F
         return position.coerceIn(0F, durationSeconds)
     }
 
@@ -199,11 +200,10 @@ fun PlayerStatus.toNowPlayingUiState() = NowPlayingUiState(
     album = playlist.nowPlaying?.album?.takeIf { it.isNotEmpty() },
     artwork = playlist.nowPlaying,
     playbackStartTimestamp = playbackStartTimestamp,
-    playPosition = currentPlayPosition?.toDouble(DurationUnit.SECONDS)?.toFloat() ?: 0F,
+    playPosition = currentPlayPosition?.toDouble(DurationUnit.SECONDS)?.toFloat(),
     durationSeconds = currentSongDuration
         ?.toDouble(DurationUnit.SECONDS)
-        ?.toFloat()
-        ?: 0.1F,
+        ?.toFloat(),
     isPlaying = playbackState == PlayState.Playing,
     playPauseEnabled = playlist.nowPlaying != null,
     playbackControlsEnabled = powered && playlist.trackCount > 0,

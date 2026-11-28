@@ -751,7 +751,7 @@ private fun PlaybackControls(
 
     PlayPauseButton(
         isPlaying = state.isPlaying,
-        enabled = state.playbackControlsEnabled && state.playPauseEnabled,
+        enabled = state.playPauseEnabled,
         contentDescriptionResId = state.playPauseContentDescriptionResId,
         layoutSpec = layoutSpec.playPause,
         progress = progress,

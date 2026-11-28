@@ -19,12 +19,13 @@ package de.maniac103.squeezeclient.ui.nowplaying
 
 import android.text.format.DateUtils
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.graphics.res.animatedVectorResource
@@ -50,10 +51,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -102,7 +101,9 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
@@ -883,11 +884,13 @@ private fun ProgressControls(
     onSeek: (Int) -> Unit
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    var autoAdvanceProgress by remember(state) { mutableStateOf(state.isPlaying) }
+    var autoAdvanceProgress by remember(state) {
+        mutableStateOf(state.isPlaying && state.durationSeconds != null)
+    }
     val sliderState = key(state.durationSeconds) {
         rememberSliderState(
-            value = state.positionSeconds,
-            trackRange = 0F..state.durationSeconds
+            value = if (state.durationSeconds != null) state.positionSeconds else 0.1F,
+            trackRange = 0F..(state.durationSeconds ?: 0.1F)
         )
     }
 
@@ -925,19 +928,30 @@ private fun ProgressControls(
                 }
             }
 
+            val isIndeterminate = state.durationSeconds == null
             val isInteracting = interactions.isNotEmpty()
             val waveAmplitude = when {
                 !state.isPlaying -> 0.dp
                 isInteracting -> 2.dp
                 else -> 4.dp
             }
+            val thumbSize = when {
+                isIndeterminate -> 0.dp
+                else -> 24.dp
+            }
+            val thumbWidth = when {
+                isIndeterminate -> 0.dp
+                isInteracting -> 8.dp
+                else -> 24.dp
+            }
 
             WavySlider(
                 sliderState = sliderState,
-                enabled = state.canSeek,
+                canSeek = state.canSeek,
+                indeterminate = isIndeterminate,
                 trackHeight = 6.dp,
-                thumbSize = 24.dp,
-                thumbWidth = if (isInteracting) 8.dp else 24.dp,
+                thumbSize = thumbSize,
+                thumbWidth = thumbWidth,
                 waveAmplitude = waveAmplitude,
                 onValueChange = {
                     autoAdvanceProgress = false
@@ -959,27 +973,36 @@ private fun ProgressControls(
                     .align(Alignment.TopCenter)
             )
 
-            Text(
-                text = DateUtils.formatElapsedTime(sliderState.value.roundToLong()),
-                style = MaterialTheme.typography.labelLargeEmphasized,
+            AnimatedVisibility(
+                visible = !isIndeterminate,
                 modifier = Modifier
                     .align(AbsoluteAlignment.BottomLeft)
                     .padding(horizontal = 8.dp)
-            )
+            ) {
+                Text(
+                    text = DateUtils.formatElapsedTime(sliderState.value.roundToLong()),
+                    style = MaterialTheme.typography.labelLargeEmphasized
+                )
+            }
 
-            Text(
-                text = DateUtils.formatElapsedTime(state.durationSeconds.roundToLong()),
-                style = MaterialTheme.typography.labelLargeEmphasized,
+            AnimatedVisibility(
+                visible = !isIndeterminate,
                 modifier = Modifier
                     .align(AbsoluteAlignment.BottomRight)
                     .padding(horizontal = 8.dp)
-            )
+            ) {
+                val duration = state.durationSeconds ?: 0F
+                Text(
+                    text = DateUtils.formatElapsedTime(duration.roundToLong()),
+                    style = MaterialTheme.typography.labelLargeEmphasized
+                )
+            }
         }
     }
 
     if (miniVisible) {
         LinearProgressIndicator(
-            progress = { sliderState.value / state.durationSeconds },
+            progress = { sliderState.coercedValueAsFraction },
             modifier = Modifier
                 .bounds(progress, layoutSpec.mini.bounds)
                 .padding(horizontal = 4.dp)
@@ -993,7 +1016,8 @@ private fun WavySlider(
     sliderState: SliderState,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    canSeek: Boolean,
+    indeterminate: Boolean,
     onValueChangeFinished: (() -> Unit)? = null,
     colors: SliderColors = SliderDefaults.colors(),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
@@ -1003,16 +1027,9 @@ private fun WavySlider(
     waveAmplitude: Dp
 ) {
     val waveOffset = remember { Animatable(0f) }
-    val animatedWaveAmplitude = remember { Animatable(0.dp, Dp.VectorConverter) }
+    val animatedWaveAmplitude = animateDpAsState(waveAmplitude, tween(500), label = "waveAmplitude")
     val waveActive by remember {
         computedStateOf { animatedWaveAmplitude.value > 0.dp }
-    }
-
-    LaunchedEffect(waveAmplitude) {
-        animatedWaveAmplitude.animateTo(
-            targetValue = waveAmplitude,
-            animationSpec = tween(500)
-        )
     }
 
     LaunchedEffect(waveActive) {
@@ -1032,17 +1049,12 @@ private fun WavySlider(
         }
     }
 
-    val animatedThumbWidth = remember { Animatable(thumbSize, Dp.VectorConverter) }
-    LaunchedEffect(thumbWidth) {
-        animatedThumbWidth.animateTo(
-            targetValue = thumbWidth,
-            animationSpec = tween(500)
-        )
-    }
+    val thumbSizeAnim = animateDpAsState(thumbSize, tween(500), label = "thumbSize")
+    val thumbWidthAnim = animateDpAsState(thumbWidth, tween(500), label = "thumbWidth")
 
     Slider(
         state = sliderState,
-        enabled = enabled,
+        enabled = canSeek && !indeterminate,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = interactionSource,
@@ -1051,7 +1063,13 @@ private fun WavySlider(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(thumbSize)
+                    .layout { measurable, constraints ->
+                        val h = thumbSizeAnim.value.roundToPx()
+                        val placeable = measurable.measure(
+                            constraints.copy(minHeight = h, maxHeight = h)
+                        )
+                        layout(placeable.width, h) { placeable.place(0, 0) }
+                    }
             ) {
                 val canvasWidth = size.width
                 val canvasHeight = size.height
@@ -1067,52 +1085,47 @@ private fun WavySlider(
                     }
                 }
 
-                val activeColor = when (enabled) {
-                    true -> colors.activeTrackColor
-                    false -> colors.disabledActiveTrackColor
-                }
-                val inactiveColor = when (enabled) {
-                    true -> colors.inactiveTrackColor
-                    false -> colors.disabledInactiveTrackColor
-                }
-
                 drawPath(
                     path = path,
-                    color = activeColor,
+                    color = colors.activeTrackColor,
                     style = Stroke(
                         width = trackHeight.toPx(),
                         cap = StrokeCap.Round
                     )
                 )
 
-                drawLine(
-                    color = inactiveColor,
-                    start = Offset(x = activeWidth, y = canvasHeight / 2),
-                    end = Offset(x = canvasWidth, y = canvasHeight / 2),
-                    strokeWidth = trackHeight.toPx(),
-                    cap = StrokeCap.Round
-                )
+                if (activeWidth < canvasWidth) {
+                    drawLine(
+                        color = colors.inactiveTrackColor,
+                        start = Offset(x = activeWidth, y = canvasHeight / 2),
+                        end = Offset(x = canvasWidth, y = canvasHeight / 2),
+                        strokeWidth = trackHeight.toPx(),
+                        cap = StrokeCap.Round
+                    )
 
-                drawCircle(
-                    color = activeColor,
-                    radius = trackHeight.toPx() * 0.4F,
-                    center = Offset(x = canvasWidth, y = canvasHeight / 2)
-                )
+                    drawCircle(
+                        color = colors.activeTrackColor,
+                        radius = trackHeight.toPx() * 0.4F,
+                        center = Offset(x = canvasWidth, y = canvasHeight / 2)
+                    )
+                }
             }
         },
         thumb = {
-            val color = if (enabled) colors.thumbColor else colors.disabledThumbColor
             Box(
-                modifier = Modifier.size(thumbSize),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .background(color, shape = RoundedCornerShape(percent = 50))
-                        .width(animatedThumbWidth.value)
-                        .height(thumbSize)
-                )
-            }
+                modifier = Modifier
+                    .size(thumbSize)
+                    .drawBehind {
+                        val width = thumbWidthAnim.value.toPx()
+                        val height = thumbSizeAnim.value.toPx()
+                        drawRoundRect(
+                            color = colors.thumbColor,
+                            topLeft = Offset((size.width - width) / 2f, (size.height - height) / 2),
+                            size = Size(width, height),
+                            cornerRadius = CornerRadius(minOf(width, height) / 2f)
+                        )
+                    }
+            )
         }
     )
 }

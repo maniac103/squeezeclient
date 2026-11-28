@@ -126,7 +126,10 @@ fun VolumePopup(
                         modifier = Modifier.padding(bottom = 8.dp)
                     ) {
                         ResourceIcon(
-                            drawableResId = R.drawable.ic_volume_muted_24dp,
+                            drawableResId = when (muted) {
+                                true -> R.drawable.ic_volume_muted_24dp
+                                false -> R.drawable.ic_volume_24dp
+                            },
                             contentDescriptionResId = when (muted) {
                                 true -> R.string.content_description_unmute
                                 false -> R.string.content_description_mute

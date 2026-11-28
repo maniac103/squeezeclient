@@ -565,8 +565,7 @@ private fun MainActivityPlayerContent(
 
     LaunchedEffect(volumeChangeRequestFlow, volumeViewModel) {
         volumeChangeRequestFlow.collect { amount ->
-            volumeViewModel.adjustVolume(amount)
-            volumeViewModel.show(2.seconds)
+            volumeViewModel.showOrAdjustVolume(amount)
         }
     }
 

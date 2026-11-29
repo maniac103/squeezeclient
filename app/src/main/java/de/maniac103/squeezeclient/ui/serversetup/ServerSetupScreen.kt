@@ -17,6 +17,8 @@
 
 package de.maniac103.squeezeclient.ui.serversetup
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -166,11 +168,12 @@ fun ServerSetupScreen(
                 }
             )
 
-            if (discoveredServers == null) {
+            AnimatedVisibility(
+                visible = discoveredServers == null,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 LinearProgressIndicator(
-                    progress = { discoveryProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
+                    progress = { discoveryProgress }
                 )
             }
 
@@ -180,8 +183,8 @@ fun ServerSetupScreen(
                 enabled = selectedServer?.hostName.isNullOrEmpty(),
                 isError = addressHasError,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                supportingText = {
-                    if (addressHasError) {
+                supportingText = if (addressHasError) {
+                    {
                         Text(
                             stringResource(
                                 R.string.server_address_error,
@@ -189,6 +192,8 @@ fun ServerSetupScreen(
                             )
                         )
                     }
+                } else {
+                    null
                 },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
@@ -197,7 +202,8 @@ fun ServerSetupScreen(
                 placeholder = { Text(stringResource(R.string.server_address_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp)
+                    .padding(top = 8.dp)
+                    .animateContentSize()
             )
 
             // user name
@@ -210,17 +216,17 @@ fun ServerSetupScreen(
                 placeholder = { Text(stringResource(R.string.server_user_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp)
+                    .padding(top = 16.dp)
             )
 
             // password
             OutlinedSecureTextField(
                 state = passwordState,
                 isError = !credentialsValid,
-                supportingText = {
-                    if (!credentialsValid) {
-                        Text(stringResource(R.string.server_creds_error))
-                    }
+                supportingText = if (!credentialsValid) {
+                    { Text(stringResource(R.string.server_creds_error)) }
+                } else {
+                    null
                 },
                 textObfuscationMode = if (passwordVisible) {
                     TextObfuscationMode.Visible
@@ -247,7 +253,8 @@ fun ServerSetupScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp)
+                    .padding(top = 8.dp)
+                    .animateContentSize()
             )
 
             FilledIconButton(
@@ -265,7 +272,7 @@ fun ServerSetupScreen(
                 enabled = addressValid && credentialsValid,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(top = 16.dp)
             ) {
                 Text(text = stringResource(R.string.server_connect))
             }
@@ -276,6 +283,7 @@ fun ServerSetupScreen(
 @Composable
 fun DiscoveredServersDropdown(
     discoveredServers: List<ServerSetupActivity.ServerDiscoveryResult>?,
+    modifier: Modifier = Modifier,
     onStartDiscovery: () -> Unit = {},
     onEntrySelected: (ServerSetupActivity.ServerDiscoveryResult) -> Unit = {}
 ) {
@@ -287,8 +295,7 @@ fun DiscoveredServersDropdown(
     ExposedDropdownMenuBox(
         expanded = discoveryDropdownExpanded,
         onExpandedChange = { discoveryDropdownExpanded = it },
-        modifier = Modifier
-            .padding(vertical = 4.dp)
+        modifier = modifier
     ) {
         Box {
             TextField(
@@ -304,9 +311,7 @@ fun DiscoveredServersDropdown(
                     Text(stringResource(labelResId))
                 },
                 leadingIcon = {
-                    if (discoveredServers != null) {
-                        Spacer(Modifier.size(24.dp))
-                    }
+                    Spacer(Modifier.size(24.dp))
                 },
                 trailingIcon = {
                     ExposedDropdownMenuDefaults.TrailingIcon(
@@ -319,14 +324,13 @@ fun DiscoveredServersDropdown(
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
             )
 
-            if (discoveredServers != null) {
-                ResourceIconButton(
-                    drawableResId = R.drawable.ic_refresh_24dp,
-                    contentDescriptionResId = R.string.content_description_server_setup_refresh,
-                    onClick = onStartDiscovery,
-                    modifier = Modifier.align(Alignment.CenterStart)
-                )
-            }
+            ResourceIconButton(
+                drawableResId = R.drawable.ic_refresh_24dp,
+                contentDescriptionResId = R.string.content_description_server_setup_refresh,
+                enabled = discoveredServers != null,
+                onClick = onStartDiscovery,
+                modifier = Modifier.align(Alignment.CenterStart)
+            )
         }
 
         ExposedDropdownMenu(

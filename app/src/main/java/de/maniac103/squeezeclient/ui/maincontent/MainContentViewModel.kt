@@ -361,16 +361,21 @@ class MainContentViewModel(
             NextWindow.ParentWithRefresh -> 2
             else -> 0
         }
-        return handleDoOrGoAction(
-            action = action,
-            title = item.title,
-            parentTitle = null,
-            icon = null,
-            isGoAction = isGoAction,
-            nextWindow = nextWindow,
-            windowStyle = windowStyle ?: item.windowStyle,
-            refreshLevels = refreshLevels
-        )
+        return if (isGoAction && nextWindow == null) {
+            handleGoAction(
+                action = action,
+                title = item.title,
+                parentTitle = null,
+                icon = null,
+                parentWindowStyle = windowStyle ?: item.windowStyle
+            )
+        } else {
+            handleDoAction(
+                action = action,
+                nextWindow = nextWindow,
+                refreshLevels = refreshLevels
+            )
+        }
     }
 
     private fun handleSlimBrowseDoOrGoAction(
@@ -421,30 +426,24 @@ class MainContentViewModel(
             // choices and checkboxes usually do not have that
             null -> if (isGoAction) 0 else 1
         }
-        return handleDoOrGoAction(
-            action = action,
-            title = item.title,
-            parentTitle = parentItem?.title,
-            icon = item,
-            nextWindow = actualNextWindow,
-            isGoAction = isGoAction,
-            windowStyle = windowStyle,
-            refreshLevels = max(refreshLevelsFromNextWindow, refreshLevelsFromRefresh)
-        )
+        return if (isGoAction && nextWindow == null) {
+            handleGoAction(
+                action = action,
+                title = item.title,
+                parentTitle = parentItem?.title,
+                icon = item,
+                parentWindowStyle = windowStyle
+            )
+        } else {
+            handleDoAction(
+                action = action,
+                nextWindow = actualNextWindow,
+                refreshLevels = max(refreshLevelsFromNextWindow, refreshLevelsFromRefresh)
+            )
+        }
     }
 
-    private fun handleDoOrGoAction(
-        action: JiveAction,
-        title: String,
-        parentTitle: String?,
-        icon: ParcelableArtworkItem?,
-        nextWindow: NextWindow?,
-        isGoAction: Boolean,
-        windowStyle: WindowStyle?,
-        refreshLevels: Int
-    ): Job? = if (isGoAction && nextWindow == null) {
-        handleGoAction(action, title, parentTitle, icon, windowStyle)
-    } else {
+    private fun handleDoAction(action: JiveAction, nextWindow: NextWindow?, refreshLevels: Int) =
         viewModelScope.launch {
             connectionHelper.executeAction(playerId, action)
             val navigation = when (nextWindow) {
@@ -459,7 +458,6 @@ class MainContentViewModel(
                 .takeIf { it > 0 }
                 ?.let { navigationFlowInternal.emit(MainContentNavigation.RefreshContent(it)) }
         }
-    }
 
     @Suppress("IntroduceWhenSubject")
     private fun handleGoAction(

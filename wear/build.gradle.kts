@@ -23,7 +23,7 @@ android {
     compileSdkMinor = 2
 
     defaultConfig {
-        applicationId = "de.maniac103.squeezeclient"
+        applicationId = "de.maniac103.squeezeclient.gms"
         minSdk = 26
         targetSdk = 36
         versionCode = 3

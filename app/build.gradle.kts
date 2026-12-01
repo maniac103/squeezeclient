@@ -66,6 +66,7 @@ android {
         }
         create("gms") {
             dimension = "distribution"
+            applicationIdSuffix = ".gms"
         }
     }
 

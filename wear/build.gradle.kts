@@ -26,7 +26,7 @@ android {
         applicationId = "de.maniac103.squeezeclient.gms"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "1.2"
     }
 

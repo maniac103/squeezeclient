@@ -45,8 +45,8 @@ android {
         applicationId = "de.maniac103.squeezeclient"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "2.6"
+        versionCode = 15
+        versionName = "2.99.0"
 
         vectorDrawables {
             useSupportLibrary = true

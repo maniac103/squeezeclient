@@ -953,6 +953,7 @@ private fun ProgressControls(
                 thumbSize = thumbSize,
                 thumbWidth = thumbWidth,
                 waveAmplitude = waveAmplitude,
+                waveLength = 40.dp,
                 onValueChange = {
                     autoAdvanceProgress = false
                     sliderState.value = it
@@ -1024,7 +1025,8 @@ private fun WavySlider(
     thumbSize: Dp,
     thumbWidth: Dp,
     trackHeight: Dp,
-    waveAmplitude: Dp
+    waveAmplitude: Dp,
+    waveLength: Dp
 ) {
     val waveOffset = remember { Animatable(0f) }
     val animatedWaveAmplitude = animateDpAsState(waveAmplitude, tween(500), label = "waveAmplitude")
@@ -1074,12 +1076,12 @@ private fun WavySlider(
                 val canvasWidth = size.width
                 val canvasHeight = size.height
                 val amplitude = animatedWaveAmplitude.value.toPx()
-                val waveLength = canvasWidth / 10
+                val waveLengthPx = waveLength.toPx()
                 val activeWidth = canvasWidth * state.coercedValueAsFraction
 
                 val path = Path().apply {
                     for (x in 0..activeWidth.toInt()) {
-                        val angle = ((x / waveLength) * 2 * PI) + waveOffset.value
+                        val angle = ((x / waveLengthPx) * 2 * PI) + waveOffset.value
                         val y = (canvasHeight / 2) + amplitude * sin(angle).toFloat()
                         if (x == 0) moveTo(0F, y) else lineTo(x.toFloat(), y)
                     }

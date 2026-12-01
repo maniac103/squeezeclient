@@ -66,6 +66,7 @@
     <string name="notif_action_disconnect">Disconnect</string>
 
     <string name="media_notification_channel_name">Media control</string>
+    <string name="other_notification_channel_name">Other notifications</string>
 
     <string name="download_notification_channel_name">Download</string>
     <string name="download_notification_channel_description">Used for notifications reporting download progress</string>
@@ -93,6 +94,8 @@
     <string name="local_player_notification_content_playing_title">Playing \'%1$s\'</string>
     <string name="local_player_notification_permission_rationale_message">Local playback requires notification permission to inform about the state of the background player.</string>
     <string name="local_player_notification_permission_rationale_cancel">Cancel</string>
+    <string name="local_player_startup_notification_title">Open app for starting local player</string>
+    <string name="local_player_startup_notification_text">You need to open the app once to allow local player to connect to the server.</string>
 
     <string name="server_setup_title">Server setup</string>
     <string name="server_scanning">Scanning for servers\u2026</string>

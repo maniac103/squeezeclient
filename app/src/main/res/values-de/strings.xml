@@ -65,6 +65,7 @@
     <string name="notif_action_disconnect">Verbindung trennen</string>
 
     <string name="media_notification_channel_name">Mediensteuerung</string>
+    <string name="other_notification_channel_name">Andere Benachrichtigungen</string>
 
     <string name="download_notification_channel_name">Download</string>
     <string name="download_notification_channel_description">Benachrichtigungen über den Fortschritt des Titel-Downloads</string>
@@ -92,6 +93,8 @@
     <string name="local_player_notification_content_playing_title">\'%1$s\' wird wiedergegeben</string>
     <string name="local_player_notification_permission_rationale_message">Die lokale Wiedergabe erfordert die Berechtigung zur Anzeige von Benachrichtigungen, um über den Zustand der Hintergundwiedergabe informieren zu können.</string>
     <string name="local_player_notification_permission_rationale_cancel">Abbrechen</string>
+    <string name="local_player_startup_notification_title">App für lokale Wiedergabe öffnen</string>
+    <string name="local_player_startup_notification_text">Um die lokale Wiedergabe zu starten, muss die App mindestens einmal geöffnet werden.</string>
 
     <string name="server_setup_title">Server-Einrichtung</string>
     <string name="server_scanning">Suche nach Servern\u2026</string>

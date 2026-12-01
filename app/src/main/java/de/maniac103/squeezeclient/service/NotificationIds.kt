@@ -26,6 +26,7 @@ object NotificationIds {
     const val MEDIA_CONTTROL_SERVICE = 1002
     const val DOWNLOAD_WORKER = 1003
     const val DOWNLOAD_FAILURE = 1004
+    const val LOCAL_PLAYER_STARTUP = 1005
 
     data class ChannelInfo(
         val id: String,
@@ -52,5 +53,11 @@ object NotificationIds {
         R.string.local_player_notification_channel_name,
         R.string.local_player_notification_channel_description,
         NotificationManagerCompat.IMPORTANCE_MIN
+    )
+    val CHANNEL_MISCELLANEOUS = ChannelInfo(
+        "other",
+        R.string.other_notification_channel_name,
+        0,
+        NotificationManagerCompat.IMPORTANCE_LOW
     )
 }

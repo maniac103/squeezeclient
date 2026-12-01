@@ -120,7 +120,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        LocalPlaybackService.triggerStartOrStop(this)
+        LocalPlaybackService.triggerStartOrStop(
+            context = this,
+            source = LocalPlaybackService.StartSource.ActivityStart
+        )
     }
 
     override fun onStop() {

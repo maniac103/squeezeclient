@@ -31,8 +31,11 @@ class BootReceiver :
 
     override fun onReceive(context: Context?, intent: Intent?) {
         if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
-            if (preferences.localPlayerEnabled.value) {
-                context?.let { LocalPlaybackService.triggerStartOrStop(it) }
+            if (preferences.localPlayerEnabled.value && context != null) {
+                LocalPlaybackService.triggerStartOrStop(
+                    context = context,
+                    source = LocalPlaybackService.StartSource.BootCompletion
+                )
             }
         }
     }

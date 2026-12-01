@@ -44,7 +44,7 @@ android {
     defaultConfig {
         applicationId = "de.maniac103.squeezeclient"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 14
         versionName = "2.6"
 

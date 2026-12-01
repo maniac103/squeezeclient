@@ -17,10 +17,12 @@
 
 package de.maniac103.squeezeclient.service.localplayer
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
@@ -30,6 +32,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ServiceLifecycleDispatcher
@@ -444,13 +447,23 @@ class LocalPlaybackService :
         data class PlayingOrPaused(val title: CharSequence?, val paused: Boolean) : SlimprotoState()
     }
 
+    enum class StartSource {
+        ActivityStart,
+        PreferenceChange,
+        BootCompletion
+    }
+
     companion object : KoinComponent {
         private const val TAG = "LocalPlaybackService"
 
-        fun triggerStartOrStop(context: Context) {
+        fun triggerStartOrStop(context: Context, source: StartSource) {
             val preferences: Preferences = get()
             val workManager: WorkManager = get()
             val serviceIntent = Intent(context, LocalPlaybackService::class.java)
+            val nm = NotificationManagerCompat.from(context)
+
+            nm.cancel(NotificationIds.LOCAL_PLAYER_STARTUP)
+
             when {
                 !preferences.localPlayerEnabled.value -> {
                     // Local player disabled -> service not needed
@@ -465,6 +478,49 @@ class LocalPlaybackService :
                     //   want to show a notification.
                     //   [1] https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work#backwards-compat
                     context.startForegroundService(serviceIntent)
+                }
+
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+                    source == StartSource.BootCompletion -> {
+                    // On Android 17 and newer, we aren't allowed to launch services with
+                    // audio playback without user interactions anymore [1]. All we can do is
+                    // post a notification asking the user to start the app, which will trigger
+                    // MainActivity to call back into here to trigger the actual service start.
+                    // [1] https://developer.android.com/about/versions/17/changes/bg-audio#understanding-fgs
+
+                    val hasNotificationPermission = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+
+                    if (hasNotificationPermission) {
+                        val nm = NotificationManagerCompat.from(context)
+                        val channel = nm.getOrCreateNotificationChannel(
+                            res = context.resources,
+                            info = NotificationIds.CHANNEL_MISCELLANEOUS
+                        )
+
+                        val contentIntent = PendingIntentCompat.getActivity(
+                            context,
+                            0,
+                            Intent(context, MainActivity::class.java),
+                            0,
+                            false
+                        )
+
+                        val text =
+                            context.getString(R.string.local_player_startup_notification_text)
+                        val notificationBuilder = NotificationCompat.Builder(context, channel.id)
+                            .setContentTitle(
+                                context.getString(R.string.local_player_startup_notification_title)
+                            )
+                            .setContentText(text)
+                            .setContentIntent(contentIntent)
+                            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                            .setSmallIcon(R.drawable.ic_logo_notification_24dp)
+
+                        nm.notify(NotificationIds.LOCAL_PLAYER_STARTUP, notificationBuilder.build())
+                    }
                 }
 
                 else -> {

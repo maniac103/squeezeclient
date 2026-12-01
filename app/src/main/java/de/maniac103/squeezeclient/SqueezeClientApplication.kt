@@ -55,8 +55,15 @@ class SqueezeClientApplication : Application() {
             }
         }
         applicationScope.launch {
+            var isInitialValue = true
             preferences.localPlayerEnabled.asFlow().collect {
-                LocalPlaybackService.triggerStartOrStop(this@SqueezeClientApplication)
+                if (!isInitialValue) {
+                    LocalPlaybackService.triggerStartOrStop(
+                        context = this@SqueezeClientApplication,
+                        source = LocalPlaybackService.StartSource.PreferenceChange
+                    )
+                }
+                isInitialValue = false
             }
         }
 

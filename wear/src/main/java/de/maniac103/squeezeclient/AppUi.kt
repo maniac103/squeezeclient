@@ -132,7 +132,7 @@ fun AppUi(
                                 ) {
                                     ActionRow(
                                         titleResId = R.string.action_stop_players,
-                                        iconResId = R.drawable.ic_play_24dp,
+                                        iconResId = R.drawable.ic_stop_24dp,
                                         onClick = onStopPlayers
                                     )
                                     ActionRow(

@@ -226,12 +226,14 @@ fun MainActivityUi(
     themeModeState: State<Preferences.AppThemeMode>,
     nowPlayingAccentModeState: State<Preferences.NowPlayingAccentMode>,
     volumeChangeRequestFlow: SharedFlow<Int>,
+    localNetworkPermissionRequiredFlow: StateFlow<Boolean>,
     onGalleryItemSelected: (SlideshowImage) -> Unit,
     onDownloadSelected: (DownloadRequestData) -> Unit,
     onWebLinkSelected: (title: String, link: Uri) -> Unit,
     onOpenServerSetup: () -> Unit,
     onManagePlayers: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onRequestLocalNetworkPermission: () -> Unit
 ) {
     val viewModel = koinViewModel<MainActivityViewModel>()
     MainActivityUi(
@@ -241,6 +243,7 @@ fun MainActivityUi(
         forceGridForSlimBrowseItemsFlow = viewModel.forceGridForSlimBrowseItemsFlow,
         localPlaybackEnabledFlow = viewModel.localPlaybackEnabledFlow,
         volumeChangeRequestFlow = volumeChangeRequestFlow,
+        localNetworkPermissionRequiredFlow = localNetworkPermissionRequiredFlow,
         onGalleryItemSelected = onGalleryItemSelected,
         onDownloadSelected = onDownloadSelected,
         onWebLinkSelected = onWebLinkSelected,
@@ -249,6 +252,7 @@ fun MainActivityUi(
         onOpenServerSetup = onOpenServerSetup,
         onManagePlayers = onManagePlayers,
         onOpenSettings = onOpenSettings,
+        onRequestLocalNetworkPermission = onRequestLocalNetworkPermission,
         onLocalPlaybackEnabledChanged = viewModel::setLocalPlaybackEnabled
     )
 }
@@ -261,23 +265,28 @@ fun MainActivityUi(
     forceGridForSlimBrowseItemsFlow: Flow<Boolean>,
     localPlaybackEnabledFlow: Flow<Boolean>,
     volumeChangeRequestFlow: SharedFlow<Int>,
+    localNetworkPermissionRequiredFlow: StateFlow<Boolean>,
     onGalleryItemSelected: (SlideshowImage) -> Unit = {},
     onDownloadSelected: (DownloadRequestData) -> Unit = {},
     onWebLinkSelected: (title: String, link: Uri) -> Unit = { _, _ -> },
     onRetryConnection: () -> Unit = {},
     onOpenServerSetup: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onRequestLocalNetworkPermission: () -> Unit = {},
     onManagePlayers: () -> Unit = {},
     onPlayerSelected: (PlayerId) -> Unit = {},
     onLocalPlaybackEnabledChanged: (Boolean) -> Unit = {}
 ) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    val state by stateFlow.collectAsStateWithLifecycle()
+    val stateState = stateFlow.collectAsStateWithLifecycle()
+    val state = stateState.value
     val serverConfigState = rememberUpdatedState(state.serverConfig)
 
     val forceGridForSlimBrowseItemsState =
         forceGridForSlimBrowseItemsFlow.collectAsStateWithLifecycle(false)
     val localPlaybackEnabledState = localPlaybackEnabledFlow.collectAsStateWithLifecycle(false)
+    val localNetworkPermissionRequired by
+        localNetworkPermissionRequiredFlow.collectAsStateWithLifecycle()
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -316,14 +325,31 @@ fun MainActivityUi(
                 }
             }
 
-            when (val state = state) {
-                is MainActivityState.Loading -> {
+            when {
+                localNetworkPermissionRequired -> {
+                    MainActivityErrorContent(
+                        drawerState = drawerState,
+                        iconResId = R.drawable.ic_local_network_lock_24dp,
+                        textResId =
+                            R.string.connection_error_text_local_network_permission_required,
+                        subtext =
+                            stringResource(R.string.local_network_permission_rationale_message),
+                        buttons = listOf(
+                            ActionButtonSpec(
+                                labelResId = R.string.connection_error_action_grant_permission,
+                                onClick = onRequestLocalNetworkPermission
+                            )
+                        )
+                    )
+                }
+
+                state is MainActivityState.Loading -> {
                     MainActivityLoadingIndicator(
                         drawerState = drawerState
                     )
                 }
 
-                is MainActivityState.CouldNotConnect -> {
+                state is MainActivityState.CouldNotConnect -> {
                     MainActivityErrorContent(
                         drawerState = drawerState,
                         textResId = R.string.connection_error_text_no_connection,
@@ -341,7 +367,7 @@ fun MainActivityUi(
                     )
                 }
 
-                is MainActivityState.ConnectionFailed -> {
+                state is MainActivityState.ConnectionFailed -> {
                     MainActivityErrorContent(
                         drawerState = drawerState,
                         textResId = R.string.connection_error_text_connection_failure,
@@ -355,7 +381,7 @@ fun MainActivityUi(
                     )
                 }
 
-                is MainActivityState.NoPlayers -> {
+                state is MainActivityState.NoPlayers -> {
                     MainActivityErrorContent(
                         drawerState = drawerState,
                         iconResId = R.drawable.ic_player_24dp,
@@ -365,7 +391,7 @@ fun MainActivityUi(
                     )
                 }
 
-                is MainActivityState.Connected -> {
+                state is MainActivityState.Connected -> {
                     // Already made MainActivityPlayerContent visible above
                 }
             }
@@ -1137,6 +1163,7 @@ fun MainActivityUiPreview() {
         stateFlow = MutableStateFlow(state),
         forceGridForSlimBrowseItemsFlow = flowOf(false),
         localPlaybackEnabledFlow = flowOf(false),
-        volumeChangeRequestFlow = MutableSharedFlow()
+        volumeChangeRequestFlow = MutableSharedFlow(),
+        localNetworkPermissionRequiredFlow = MutableStateFlow(false)
     )
 }

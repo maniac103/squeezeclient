@@ -34,8 +34,10 @@
     <string name="connection_error_text_no_connection">Connection to server could not be established</string>
     <string name="connection_error_text_no_player">No player is connected to this server</string>
     <string name="connection_error_text_connection_failure">Connection to server failed</string>
+    <string name="connection_error_text_local_network_permission_required">Local network access required</string>
     <string name="connection_error_action_retry">Retry</string>
     <string name="connection_error_action_setup_server">Configure server</string>
+    <string name="connection_error_action_grant_permission">Grant permission</string>
 
     <string name="page_title_library_search">Search: \'%1$s\'</string>
     <string name="page_title_radio_search">Radio search: \'%1$s\'</string>
@@ -82,6 +84,8 @@
     <string name="download_permission_rationale_message">Downloading songs requires notification permission to inform about the download progress.</string>
     <string name="download_permission_rationale_cancel">Cancel download</string>
     <string name="permission_rationale_allow">Allow</string>
+    <string name="local_network_permission_rationale_message">The app needs permission to use your local network for accessing your local Lyrion server and to do server discovery. Without this permission the app can\'t work.</string>
+    <string name="local_network_permission_rationale_cancel">Exit app</string>
 
     <string name="local_player_notification_title_disconnected">Local player disconnected</string>
     <string name="local_player_notification_title_stopped">Local player ready</string>

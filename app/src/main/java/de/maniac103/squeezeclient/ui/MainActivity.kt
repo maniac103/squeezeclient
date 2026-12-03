@@ -18,13 +18,16 @@
 package de.maniac103.squeezeclient.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -49,6 +52,7 @@ import de.maniac103.squeezeclient.ui.slideshow.ImageViewActivity
 import de.maniac103.squeezeclient.ui.theme.AppTheme
 import kotlin.getValue
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
@@ -57,6 +61,7 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class MainActivity : ComponentActivity() {
     private val preferences: Preferences by inject()
     private val volumeChangeRequestFlow = MutableSharedFlow<Int>()
+    private val localNetworkPermissionRequiredFlow = MutableStateFlow(false)
     private val dialogHost = DialogHost()
     private val viewModel by viewModel<MainActivityViewModel>()
 
@@ -83,6 +88,7 @@ class MainActivity : ComponentActivity() {
                     themeModeState = themeModeState,
                     nowPlayingAccentModeState = nowPlayingAccentModeState,
                     volumeChangeRequestFlow = volumeChangeRequestFlow,
+                    localNetworkPermissionRequiredFlow = localNetworkPermissionRequiredFlow,
                     onGalleryItemSelected = { image ->
                         val intent = ImageViewActivity.createIntent(this, image)
                         startActivity(intent)
@@ -103,6 +109,11 @@ class MainActivity : ComponentActivity() {
                     },
                     onOpenSettings = {
                         startActivity(Intent(this, SettingsActivity::class.java))
+                    },
+                    onRequestLocalNetworkPermission = {
+                        lifecycleScope.launch {
+                            requestLocalNetworkPermission()
+                        }
                     }
                 )
                 dialogHost.Render()
@@ -120,6 +131,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+            localNetworkPermissionRequiredFlow.value = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_LOCAL_NETWORK
+            ) == PackageManager.PERMISSION_DENIED
+        }
         LocalPlaybackService.triggerStartOrStop(
             context = this,
             source = LocalPlaybackService.StartSource.ActivityStart
@@ -180,5 +197,22 @@ class MainActivity : ComponentActivity() {
             rationaleDialogTextResId = R.string.download_permission_rationale_message,
             rationaleDialogCancelButtonTextResId = R.string.download_permission_rationale_cancel
         )
+    }
+
+    @SuppressLint("InlinedApi")
+    private suspend fun requestLocalNetworkPermission() {
+        val granted = requestPermission(
+            dialogHost = dialogHost,
+            permission = Manifest.permission.ACCESS_LOCAL_NETWORK,
+            rationaleDialogTextResId =
+                R.string.local_network_permission_rationale_message,
+            rationaleDialogCancelButtonTextResId =
+                R.string.local_player_notification_permission_rationale_cancel
+        )
+        if (granted) {
+            localNetworkPermissionRequiredFlow.value = false
+        } else {
+            finish()
+        }
     }
 }

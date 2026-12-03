@@ -17,14 +17,26 @@
 
 package de.maniac103.squeezeclient.ui.serversetup
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -33,9 +45,13 @@ import de.maniac103.squeezeclient.R
 import de.maniac103.squeezeclient.collectAsStateWithLifecycle
 import de.maniac103.squeezeclient.cometd.ConnectionHelper
 import de.maniac103.squeezeclient.extfuncs.enableEdgeToEdge
+import de.maniac103.squeezeclient.extfuncs.requestPermission
 import de.maniac103.squeezeclient.model.ServerConfiguration
 import de.maniac103.squeezeclient.service.localplayer.LocalPlaybackService
 import de.maniac103.squeezeclient.ui.MainActivity
+import de.maniac103.squeezeclient.ui.composables.DialogHost
+import de.maniac103.squeezeclient.ui.maincontent.ActionButtonSpec
+import de.maniac103.squeezeclient.ui.maincontent.ErrorHintContent
 import de.maniac103.squeezeclient.ui.theme.AppTheme
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -63,6 +79,8 @@ class ServerSetupActivity : AppCompatActivity() {
     private var discoveryScope: CoroutineScope? = null
     private val discoveryResultsFlow = MutableStateFlow<List<ServerDiscoveryResult>?>(null)
     private val discoveryProgressFlow = MutableStateFlow(0F)
+    private val localNetworkPermissionRequiredFlow = MutableStateFlow(false)
+    private val dialogHost = DialogHost()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -73,19 +91,53 @@ class ServerSetupActivity : AppCompatActivity() {
             AppTheme(themeMode) {
                 val results by discoveryResultsFlow.collectAsState()
                 val progress by discoveryProgressFlow.collectAsState()
+                val localNetworkPermissionRequired by localNetworkPermissionRequiredFlow
+                    .collectAsState()
 
-                ServerSetupScreen(
-                    discoveredServers = results,
-                    discoveryProgress = progress,
-                    currentServerConfig = preferences.serverConfig.value,
-                    onConnectClicked = { config -> connect(config) },
-                    onStartDiscovery = { startDiscovery() },
-                    onGoBack = if (intent.getBooleanExtra(EXTRA_ALLOW_BACK, false)) {
-                        { finish() }
-                    } else {
-                        null
+                if (localNetworkPermissionRequired) {
+                    Scaffold(
+                        topBar = {
+                            TopAppBar(
+                                title = { Text(stringResource(R.string.app_name)) },
+                                subtitle = { Text(stringResource(R.string.server_setup_title)) },
+                                titleHorizontalAlignment = Alignment.CenterHorizontally
+                            )
+                        }
+                    ) { innerPadding ->
+                        ErrorHintContent(
+                            iconResId = R.drawable.ic_local_network_lock_24dp,
+                            textResId =
+                                R.string.connection_error_text_local_network_permission_required,
+                            subtext =
+                                stringResource(R.string.local_network_permission_rationale_message),
+                            buttons = listOf(
+                                ActionButtonSpec(
+                                    labelResId = R.string.connection_error_action_grant_permission,
+                                    onClick = {
+                                        lifecycleScope.launch {
+                                            requestLocalNetworkPermission()
+                                        }
+                                    }
+                                )
+                            ),
+                            modifier = Modifier.padding(innerPadding)
+                        )
                     }
-                )
+                } else {
+                    ServerSetupScreen(
+                        discoveredServers = results,
+                        discoveryProgress = progress,
+                        currentServerConfig = preferences.serverConfig.value,
+                        onConnectClicked = { config -> connect(config) },
+                        onStartDiscovery = { startDiscovery() },
+                        onGoBack = if (intent.getBooleanExtra(EXTRA_ALLOW_BACK, false)) {
+                            { finish() }
+                        } else {
+                            null
+                        }
+                    )
+                }
+                dialogHost.Render()
             }
         }
 
@@ -93,6 +145,16 @@ class ServerSetupActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 startDiscovery()
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+            localNetworkPermissionRequiredFlow.value = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_LOCAL_NETWORK
+            ) == PackageManager.PERMISSION_DENIED
         }
     }
 
@@ -228,6 +290,23 @@ class ServerSetupActivity : AppCompatActivity() {
         }
 
         return keyValuePairs
+    }
+
+    @SuppressLint("InlinedApi")
+    private suspend fun requestLocalNetworkPermission() {
+        val granted = requestPermission(
+            dialogHost = dialogHost,
+            permission = Manifest.permission.ACCESS_LOCAL_NETWORK,
+            rationaleDialogTextResId =
+                R.string.local_network_permission_rationale_message,
+            rationaleDialogCancelButtonTextResId =
+                R.string.local_player_notification_permission_rationale_cancel
+        )
+        if (granted) {
+            localNetworkPermissionRequiredFlow.value = false
+        } else {
+            finish()
+        }
     }
 
     data class ServerDiscoveryResult(val serverName: String, val hostName: String, val port: Int?) {

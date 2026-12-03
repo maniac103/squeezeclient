@@ -33,8 +33,10 @@
     <string name="connection_error_text_no_connection">Die Verbindung mit dem Server konnte nicht hergestellt werden</string>
     <string name="connection_error_text_no_player">Keine Wiedergabegeräte sind mit diesem Server verbunden</string>
     <string name="connection_error_text_connection_failure">Die Verbindung mit dem Server ist fehlgeschlagen</string>
+    <string name="connection_error_text_local_network_permission_required">Berechtigung für den Zugriff auf lokales Netzwerk erforderlich</string>
     <string name="connection_error_action_retry">Erneut versuchen</string>
     <string name="connection_error_action_setup_server">Servereinstellungen</string>
+    <string name="connection_error_action_grant_permission">Berechtigung erteilen</string>
 
     <string name="page_title_library_search">Suche: \'%1$s\'</string>
     <string name="page_title_radio_search">Radio-Suche: \'%1$s\'</string>
@@ -81,6 +83,8 @@
     <string name="download_permission_rationale_message">Das Herunterladen von Titeln erfordert die Berechtigung zur Anzeige von Benachrichtigungen, um über den Fortschritt des Downloads informieren zu können.</string>
     <string name="download_permission_rationale_cancel">Download abbrechen</string>
     <string name="permission_rationale_allow">Erlauben</string>
+    <string name="local_network_permission_rationale_message">Die App benötigt die Berechtigung zum Zugriff auf das lokale Netzwerk, um Server im lokalen Netzwerk zu finden und mit diesen Servern kommunizieren zu können. Ohne diese Berechtigung funktioniert die App nicht.</string>
+    <string name="local_network_permission_rationale_cancel">App beenden</string>
 
     <string name="local_player_notification_title_disconnected">Lokale Wiedergabe getrennt</string>
     <string name="local_player_notification_title_stopped">Lokale Wiedergabe bereit</string>

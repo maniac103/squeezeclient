@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import de.maniac103.squeezeclient.R
 import de.maniac103.squeezeclient.model.ServerConfiguration
 import de.maniac103.squeezeclient.ui.composables.ResourceIconButton
+import de.maniac103.squeezeclient.ui.maincontent.ActionButtonSpec
+import de.maniac103.squeezeclient.ui.maincontent.ErrorHintContent
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Composable
@@ -76,7 +78,8 @@ fun ServerSetupScreen(
     currentServerConfig: ServerConfiguration?,
     onConnectClicked: (config: ServerConfiguration) -> Unit = {},
     onStartDiscovery: () -> Unit = {},
-    onGoBack: (() -> Unit)? = null
+    onGoBack: (() -> Unit)? = null,
+    onRequestLocalNetworkPermission: (() -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
@@ -88,27 +91,6 @@ fun ServerSetupScreen(
                 scrollState.canScrollBackward ||
                 scrollBehavior.state.heightOffset != 0f
         }
-    }
-
-    val serverAddressState = rememberTextFieldState(currentServerConfig?.hostnameAndPort ?: "")
-    val userNameState = rememberTextFieldState(currentServerConfig?.username ?: "")
-    val passwordState = rememberTextFieldState(currentServerConfig?.password ?: "")
-    var selectedServer by remember {
-        mutableStateOf<ServerSetupActivity.ServerDiscoveryResult?>(null)
-    }
-    var passwordVisible by remember { mutableStateOf(false) }
-
-    val addressHasError by remember {
-        derivedStateOf {
-            val address = serverAddressState.text
-            address.isNotEmpty() && address.let { "http://$it" }.toHttpUrlOrNull() == null
-        }
-    }
-    val addressValid by remember {
-        derivedStateOf { serverAddressState.text.isNotEmpty() && !addressHasError }
-    }
-    val credentialsValid by remember {
-        derivedStateOf { userNameState.text.isEmpty() || passwordState.text.isNotEmpty() }
     }
 
     Scaffold(
@@ -139,149 +121,205 @@ fun ServerSetupScreen(
             )
         }
     ) { innerPadding ->
-        Column(
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .imePadding()
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp)
-        ) {
-            // discovered servers
-            DiscoveredServersDropdown(
+        if (onRequestLocalNetworkPermission != null) {
+            ErrorHintContent(
+                iconResId = R.drawable.ic_local_network_lock_24dp,
+                textResId =
+                    R.string.connection_error_text_local_network_permission_required,
+                subtext =
+                    stringResource(R.string.local_network_permission_rationale_message),
+                buttons = listOf(
+                    ActionButtonSpec(
+                        labelResId = R.string.connection_error_action_grant_permission,
+                        onClick = onRequestLocalNetworkPermission
+                    )
+                ),
+                modifier = Modifier.padding(innerPadding)
+            )
+        } else {
+            ServerSetupContent(
                 discoveredServers = discoveredServers,
+                discoveryProgress = discoveryProgress,
+                currentServerConfig = currentServerConfig,
+                onConnectClicked = onConnectClicked,
                 onStartDiscovery = onStartDiscovery,
-                onEntrySelected = { entry ->
-                    selectedServer = entry
-                    serverAddressState.setTextAndPlaceCursorAtEnd(
-                        when {
-                            entry.hostName.isEmpty() ->
-                                currentServerConfig?.hostnameAndPort ?: ""
-
-                            entry.port == null -> entry.hostName
-
-                            else -> "${entry.hostName}:${entry.port}"
-                        }
-                    )
-                }
-            )
-
-            AnimatedVisibility(
-                visible = discoveredServers == null,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                LinearProgressIndicator(
-                    progress = { discoveryProgress }
-                )
-            }
-
-            // server address
-            OutlinedTextField(
-                state = serverAddressState,
-                enabled = selectedServer?.hostName.isNullOrEmpty(),
-                isError = addressHasError,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                supportingText = if (addressHasError) {
-                    {
-                        Text(
-                            stringResource(
-                                R.string.server_address_error,
-                                serverAddressState.text
-                            )
-                        )
-                    }
-                } else {
-                    null
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Next
-                ),
-                placeholder = { Text(stringResource(R.string.server_address_hint)) },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .animateContentSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding()
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
             )
-
-            // user name
-            OutlinedTextField(
-                state = userNameState,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                keyboardOptions = KeyboardOptions(
-                    imeAction = ImeAction.Next
-                ),
-                placeholder = { Text(stringResource(R.string.server_user_hint)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp)
-            )
-
-            // password
-            OutlinedSecureTextField(
-                state = passwordState,
-                isError = !credentialsValid,
-                supportingText = if (!credentialsValid) {
-                    { Text(stringResource(R.string.server_creds_error)) }
-                } else {
-                    null
-                },
-                textObfuscationMode = if (passwordVisible) {
-                    TextObfuscationMode.Visible
-                } else {
-                    TextObfuscationMode.System
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
-                ),
-                placeholder = { Text(stringResource(R.string.server_password_hint)) },
-                trailingIcon = {
-                    ResourceIconButton(
-                        drawableResId = when (passwordVisible) {
-                            true -> R.drawable.ic_eye_off_24dp
-                            false -> R.drawable.ic_eye_24dp
-                        },
-                        contentDescriptionResId = when (passwordVisible) {
-                            true -> R.string.content_description_hide_password
-                            false -> R.string.content_description_show_password
-                        },
-                        onClick = { passwordVisible = !passwordVisible }
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .animateContentSize()
-            )
-
-            FilledIconButton(
-                onClick = {
-                    val address = serverAddressState.text.toString()
-                    val config = ServerConfiguration(
-                        selectedServer?.serverName ?: address,
-                        address,
-                        userNameState.text.toString(),
-                        passwordState.text.toString()
-                    )
-
-                    onConnectClicked(config)
-                },
-                enabled = addressValid && credentialsValid,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp)
-            ) {
-                Text(text = stringResource(R.string.server_connect))
-            }
         }
     }
 }
 
 @Composable
-fun DiscoveredServersDropdown(
+private fun ServerSetupContent(
+    discoveredServers: List<ServerSetupActivity.ServerDiscoveryResult>?,
+    discoveryProgress: Float,
+    currentServerConfig: ServerConfiguration?,
+    onConnectClicked: (config: ServerConfiguration) -> Unit,
+    onStartDiscovery: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val serverAddressState = rememberTextFieldState(currentServerConfig?.hostnameAndPort ?: "")
+    val userNameState = rememberTextFieldState(currentServerConfig?.username ?: "")
+    val passwordState = rememberTextFieldState(currentServerConfig?.password ?: "")
+    var selectedServer by remember {
+        mutableStateOf<ServerSetupActivity.ServerDiscoveryResult?>(null)
+    }
+    var passwordVisible by remember { mutableStateOf(false) }
+
+    val addressHasError by remember {
+        derivedStateOf {
+            val address = serverAddressState.text
+            address.isNotEmpty() && address.let { "http://$it" }.toHttpUrlOrNull() == null
+        }
+    }
+    val addressValid by remember {
+        derivedStateOf { serverAddressState.text.isNotEmpty() && !addressHasError }
+    }
+    val credentialsValid by remember {
+        derivedStateOf { userNameState.text.isEmpty() || passwordState.text.isNotEmpty() }
+    }
+
+    Column(
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier.padding(horizontal = 16.dp)
+    ) {
+        // discovered servers
+        DiscoveredServersDropdown(
+            discoveredServers = discoveredServers,
+            onStartDiscovery = onStartDiscovery,
+            onEntrySelected = { entry ->
+                selectedServer = entry
+                serverAddressState.setTextAndPlaceCursorAtEnd(
+                    when {
+                        entry.hostName.isEmpty() ->
+                            currentServerConfig?.hostnameAndPort ?: ""
+
+                        entry.port == null -> entry.hostName
+
+                        else -> "${entry.hostName}:${entry.port}"
+                    }
+                )
+            }
+        )
+
+        AnimatedVisibility(
+            visible = discoveredServers == null,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            LinearProgressIndicator(
+                progress = { discoveryProgress }
+            )
+        }
+
+        // server address
+        OutlinedTextField(
+            state = serverAddressState,
+            enabled = selectedServer?.hostName.isNullOrEmpty(),
+            isError = addressHasError,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            supportingText = if (addressHasError) {
+                {
+                    Text(
+                        stringResource(
+                            R.string.server_address_error,
+                            serverAddressState.text
+                        )
+                    )
+                }
+            } else {
+                null
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Next
+            ),
+            placeholder = { Text(stringResource(R.string.server_address_hint)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .animateContentSize()
+        )
+
+        // user name
+        OutlinedTextField(
+            state = userNameState,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(
+                imeAction = ImeAction.Next
+            ),
+            placeholder = { Text(stringResource(R.string.server_user_hint)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+        )
+
+        // password
+        OutlinedSecureTextField(
+            state = passwordState,
+            isError = !credentialsValid,
+            supportingText = if (!credentialsValid) {
+                { Text(stringResource(R.string.server_creds_error)) }
+            } else {
+                null
+            },
+            textObfuscationMode = if (passwordVisible) {
+                TextObfuscationMode.Visible
+            } else {
+                TextObfuscationMode.System
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done
+            ),
+            placeholder = { Text(stringResource(R.string.server_password_hint)) },
+            trailingIcon = {
+                ResourceIconButton(
+                    drawableResId = when (passwordVisible) {
+                        true -> R.drawable.ic_eye_off_24dp
+                        false -> R.drawable.ic_eye_24dp
+                    },
+                    contentDescriptionResId = when (passwordVisible) {
+                        true -> R.string.content_description_hide_password
+                        false -> R.string.content_description_show_password
+                    },
+                    onClick = { passwordVisible = !passwordVisible }
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .animateContentSize()
+        )
+
+        FilledIconButton(
+            onClick = {
+                val address = serverAddressState.text.toString()
+                val config = ServerConfiguration(
+                    selectedServer?.serverName ?: address,
+                    address,
+                    userNameState.text.toString(),
+                    passwordState.text.toString()
+                )
+
+                onConnectClicked(config)
+            },
+            enabled = addressValid && credentialsValid,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+        ) {
+            Text(text = stringResource(R.string.server_connect))
+        }
+    }
+}
+
+@Composable
+private fun DiscoveredServersDropdown(
     discoveredServers: List<ServerSetupActivity.ServerDiscoveryResult>?,
     modifier: Modifier = Modifier,
     onStartDiscovery: () -> Unit = {},

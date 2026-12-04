@@ -27,15 +27,8 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -50,8 +43,6 @@ import de.maniac103.squeezeclient.model.ServerConfiguration
 import de.maniac103.squeezeclient.service.localplayer.LocalPlaybackService
 import de.maniac103.squeezeclient.ui.MainActivity
 import de.maniac103.squeezeclient.ui.composables.DialogHost
-import de.maniac103.squeezeclient.ui.maincontent.ActionButtonSpec
-import de.maniac103.squeezeclient.ui.maincontent.ErrorHintContent
 import de.maniac103.squeezeclient.ui.theme.AppTheme
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -94,51 +85,25 @@ class ServerSetupActivity : AppCompatActivity() {
                 val localNetworkPermissionRequired by localNetworkPermissionRequiredFlow
                     .collectAsState()
 
-                if (localNetworkPermissionRequired) {
-                    Scaffold(
-                        topBar = {
-                            TopAppBar(
-                                title = { Text(stringResource(R.string.app_name)) },
-                                subtitle = { Text(stringResource(R.string.server_setup_title)) },
-                                titleHorizontalAlignment = Alignment.CenterHorizontally
-                            )
-                        }
-                    ) { innerPadding ->
-                        ErrorHintContent(
-                            iconResId = R.drawable.ic_local_network_lock_24dp,
-                            textResId =
-                                R.string.connection_error_text_local_network_permission_required,
-                            subtext =
-                                stringResource(R.string.local_network_permission_rationale_message),
-                            buttons = listOf(
-                                ActionButtonSpec(
-                                    labelResId = R.string.connection_error_action_grant_permission,
-                                    onClick = {
-                                        lifecycleScope.launch {
-                                            requestLocalNetworkPermission()
-                                        }
-                                    }
-                                )
-                            ),
-                            modifier = Modifier.padding(innerPadding)
-                        )
+                ServerSetupScreen(
+                    discoveredServers = results,
+                    discoveryProgress = progress,
+                    currentServerConfig = preferences.serverConfig.value,
+                    onConnectClicked = { config -> connect(config) },
+                    onStartDiscovery = { startDiscovery() },
+                    onGoBack = if (intent.getBooleanExtra(EXTRA_ALLOW_BACK, false)) {
+                        { finish() }
+                    } else {
+                        null
+                    },
+                    onRequestLocalNetworkPermission = if (localNetworkPermissionRequired) {
+                        { requestLocalNetworkPermission() }
+                    } else {
+                        null
                     }
-                } else {
-                    ServerSetupScreen(
-                        discoveredServers = results,
-                        discoveryProgress = progress,
-                        currentServerConfig = preferences.serverConfig.value,
-                        onConnectClicked = { config -> connect(config) },
-                        onStartDiscovery = { startDiscovery() },
-                        onGoBack = if (intent.getBooleanExtra(EXTRA_ALLOW_BACK, false)) {
-                            { finish() }
-                        } else {
-                            null
-                        }
-                    )
-                }
-                dialogHost.Render()
+                )
             }
+            dialogHost.Render()
         }
 
         lifecycleScope.launch {
@@ -293,7 +258,7 @@ class ServerSetupActivity : AppCompatActivity() {
     }
 
     @SuppressLint("InlinedApi")
-    private suspend fun requestLocalNetworkPermission() {
+    private fun requestLocalNetworkPermission() = lifecycleScope.launch {
         val granted = requestPermission(
             dialogHost = dialogHost,
             permission = Manifest.permission.ACCESS_LOCAL_NETWORK,

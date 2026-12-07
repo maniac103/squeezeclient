@@ -106,7 +106,9 @@ private val SLIMBROWSE_ICON_MAPPING: List<SlimBrowseIconMatcher> = listOf(
     EndsWithIconMatcher("radiotalk.png", R.drawable.sb_radio_talk),
     EndsWithIconMatcher("radioworld.png", R.drawable.sb_radio_world),
     EndsWithIconMatcher("radiosearch.png", R.drawable.sb_search),
-    EndsWithIconMatcher("podcasts.png", R.drawable.sb_podcast)
+    EndsWithIconMatcher("podcasts.png", R.drawable.sb_podcast),
+    EndsWithIconMatcher("albums.png", R.drawable.sb_albums),
+    EndsWithIconMatcher("favorites.png", R.drawable.hm_favorites)
 )
 
 internal fun JiveHomeMenuItem.toUiItem(): JiveHomeMenuUiItem {

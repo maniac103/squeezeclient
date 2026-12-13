@@ -23,6 +23,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -31,6 +34,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
@@ -61,12 +65,17 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -255,39 +264,91 @@ class LocalPlaybackService : LifecycleService() {
     private fun connectAndRunSlimproto() = lifecycleScope.launch {
         val useFixedVolume =
             preferences.localPlayerVolumeMode.value == Preferences.LocalPlayerVolumeMode.Fixed
+        val scope = this
 
         slimprotoStateFlow.emit(SlimprotoState.Disconnected)
-        while (isActive) {
+        while (scope.isActive) {
             var connected = false
-            // Attempt server connection
-            while (isActive && !connected) {
-                connected = slimproto.connect(useFixedVolume)
-                if (!connected) {
-                    delay(10.seconds)
+
+            val isMeteredConnectionFlow = networkCapsFlow()
+                .map { it?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }
+                .distinctUntilChanged()
+            val formatPreferenceFlow = combine(
+                isMeteredConnectionFlow,
+                preferences.localPlayerWifiFormats.asFlow(),
+                preferences.localPlayerMobileFormats.asFlow()
+            ) { metered, wifiFormats, mobileFormats ->
+                when (metered) {
+                    null -> null
+                    true -> mobileFormats
+                    false -> wifiFormats
                 }
             }
 
-            // We're connected, send notification and start reading commands
-            slimprotoStateFlow.emit(SlimprotoState.Stopped)
-
-            // Make sure the server side volume control mode matches ours
-            launch {
-                executeLocalPlayerRequest("update volume mode") { helper, playerId ->
-                    helper.setVolumeControlEnabled(playerId, !useFixedVolume)
-                }
-            }
-
-            while (isActive && connected) {
-                slimproto.readNextCommand()
-                    .onSuccess { handleCommand(it) }
-                    .onFailure {
-                        Log.d(TAG, "Could not read command from socket", it)
-                        connected = isActive && slimproto.reconnect()
+            formatPreferenceFlow
+                .distinctUntilChanged()
+                .collectLatest { formats ->
+                    if (formats == null) {
+                        Log.d(TAG, "No network connection for slimproto, waiting for change")
+                        return@collectLatest
                     }
-            }
-            statusUpdateJob?.cancel()
-            slimprotoStateFlow.emit(SlimprotoState.Disconnected)
+
+                    Log.d(TAG, "Got network (formats $formats), connecting Slimproto")
+                    // Attempt server connection
+                    while (scope.isActive && !connected) {
+                        connected = slimproto.connect(useFixedVolume, formats)
+                        if (!connected) {
+                            delay(10.seconds)
+                        }
+                    }
+
+                    // We're connected, send notification and start reading commands
+                    slimprotoStateFlow.emit(SlimprotoState.Stopped)
+
+                    // Make sure the server side volume control mode matches ours
+                    scope.launch {
+                        executeLocalPlayerRequest("update volume mode") { helper, playerId ->
+                            helper.setVolumeControlEnabled(playerId, !useFixedVolume)
+                        }
+                    }
+
+                    while (scope.isActive && connected) {
+                        slimproto.readNextCommand()
+                            .onSuccess { handleCommand(it) }
+                            .onFailure {
+                                Log.d(TAG, "Could not read command from socket", it)
+                                connected = scope.isActive && slimproto.reconnect()
+                            }
+                    }
+                    statusUpdateJob?.cancel()
+                    slimprotoStateFlow.emit(SlimprotoState.Disconnected)
+                }
         }
+    }
+
+    private fun networkCapsFlow() = callbackFlow {
+        var current: Network? = null
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(
+                network: Network,
+                networkCapabilities: NetworkCapabilities
+            ) {
+                current = network
+                trySend(networkCapabilities)
+                super.onCapabilitiesChanged(network, networkCapabilities)
+            }
+
+            override fun onLost(network: Network) {
+                if (current == network) {
+                    current = null
+                    trySend(null)
+                }
+            }
+        }
+
+        val cm = getSystemService<ConnectivityManager>()
+        cm?.registerDefaultNetworkCallback(callback)
+        awaitClose { cm?.unregisterNetworkCallback(callback) }
     }
 
     private suspend fun executeLocalPlayerRequest(

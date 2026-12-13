@@ -20,6 +20,7 @@ package de.maniac103.squeezeclient.service.localplayer
 import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
+import de.maniac103.squeezeclient.Preferences
 import de.maniac103.squeezeclient.extfuncs.putAsAscii
 import de.maniac103.squeezeclient.extfuncs.readRemainderAsArray
 import de.maniac103.squeezeclient.extfuncs.readString
@@ -49,6 +50,8 @@ class SlimprotoSocket(
     private var socket: SocketHolder? = null
     var useFixedVolume = false
         private set
+    var formats = emptyList<Preferences.LocalPlayerAudioFormat>()
+        private set
 
     val playerId get() = localPlayerId.playerId
 
@@ -60,8 +63,12 @@ class SlimprotoSocket(
         "strm" to this::parseStreamPacket
     )
 
-    suspend fun connect(useFixedVolume: Boolean): Boolean {
+    suspend fun connect(
+        useFixedVolume: Boolean,
+        formats: List<Preferences.LocalPlayerAudioFormat>
+    ): Boolean {
         this.useFixedVolume = useFixedVolume
+        this.formats = formats
         return connectInternal(false)
     }
 
@@ -319,7 +326,7 @@ class SlimprotoSocket(
     }
 
     private suspend fun sendHello(reconnect: Boolean) {
-        val supportedFormats = listOf("mp3", "aac", "ogg", "flc")
+        val supportedFormats = formats.map { it.formatName }
         val supportedCapabilities = buildList {
             add("Model=squeezeclient")
             add("AccuratePlayPoints=1")

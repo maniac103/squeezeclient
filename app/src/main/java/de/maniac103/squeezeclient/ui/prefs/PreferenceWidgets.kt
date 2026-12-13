@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -40,6 +43,7 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,6 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,9 +64,12 @@ import de.maniac103.squeezeclient.Preferences
 import de.maniac103.squeezeclient.R
 import de.maniac103.squeezeclient.collectAsStateWithLifecycle
 import de.maniac103.squeezeclient.ui.composables.RadioButtonTextRow
+import de.maniac103.squeezeclient.ui.composables.ResourceIconButton
 import kotlin.enums.enumEntries
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 data class GroupEntryPosition(val index: Int, val size: Int)
 
@@ -278,6 +288,155 @@ fun SliderPreference(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LocalPlayerFormatsPreference(
+    position: GroupEntryPosition,
+    title: String,
+    summaryProvider: @Composable (List<Preferences.LocalPlayerAudioFormat>) -> String?,
+    preference: Preferences.Preference<List<Preferences.LocalPlayerAudioFormat>>
+) {
+    val value by preference.collectAsStateWithLifecycle()
+    var selectionShown by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Preference(
+        position = position,
+        onClick = { selectionShown = true }
+    ) {
+        PreferenceText(
+            title = title,
+            summary = summaryProvider(value),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    if (selectionShown) {
+        data class FormatItem(val format: Preferences.LocalPlayerAudioFormat, val selected: Boolean)
+
+        val items = remember {
+            mutableStateListOf<FormatItem>().apply {
+                value.forEach { add(FormatItem(it, true)) }
+                Preferences.LocalPlayerAudioFormat.entries
+                    .filter { it !in value }
+                    .forEach { add(FormatItem(it, false)) }
+            }
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = {
+                scope.launch {
+                    preference.update(items.filter { it.selected }.map { it.format })
+                }
+                selectionShown = false
+            }
+        ) {
+            val hapticFeedback = LocalHapticFeedback.current
+            val state = rememberLazyListState()
+            val reorderableLazyListState = rememberReorderableLazyListState(state) { from, to ->
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                items.add(to.index, items.removeAt(from.index))
+            }
+
+            val defaultColors = ListItemDefaults.segmentedColors()
+            val colors = ListItemDefaults.segmentedColors(
+                contentColor = defaultColors.disabledContentColor,
+                containerColor = defaultColors.disabledContainerColor,
+                trailingContentColor = defaultColors.disabledTrailingContentColor,
+                leadingContentColor = defaultColors.disabledLeadingContentColor
+            )
+
+            Text(
+                text = title,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+            )
+
+            LazyColumn(
+                state = state,
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+            ) {
+                itemsIndexed(
+                    items = items,
+                    key = { _, item -> item.format }
+                ) { index, item ->
+                    ReorderableItem(
+                        reorderableLazyListState,
+                        key = item.format
+                    ) {
+                        val shapes = ListItemDefaults.segmentedShapes(index, items.size)
+                        val interactionSource = remember { MutableInteractionSource() }
+
+                        SegmentedListItem(
+                            shapes = shapes,
+                            colors = colors,
+                            checked = item.selected,
+                            onCheckedChange = { checked ->
+                                // Make sure there's always at least one supported format
+                                if (checked || items.count { it.selected } >= 2) {
+                                    items[index] = item.copy(selected = checked)
+                                }
+                            },
+                            interactionSource = interactionSource,
+                            leadingContent = {
+                                val drawableResId = when (item.selected) {
+                                    true -> R.drawable.ic_check_box_24dp
+                                    false -> R.drawable.ic_cross_box_24dp
+                                }
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(drawableResId),
+                                    contentDescription = null
+                                )
+                            },
+                            trailingContent = {
+                                ResourceIconButton(
+                                    drawableResId = R.drawable.ic_drag_handle_24dp,
+                                    contentDescriptionResId =
+                                        R.string.content_description_drag_audio_format,
+                                    onClick = {},
+                                    modifier = Modifier.draggableHandle(
+                                        interactionSource = interactionSource,
+                                        onDragStarted = {
+                                            hapticFeedback.performHapticFeedback(
+                                                HapticFeedbackType.GestureThresholdActivate
+                                            )
+                                        },
+                                        onDragStopped = {
+                                            hapticFeedback.performHapticFeedback(
+                                                HapticFeedbackType.GestureEnd
+                                            )
+                                        }
+                                    )
+                                )
+                            },
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        ) {
+                            Text(text = stringResource(item.format.labelResId))
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp)
+            ) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_info_24dp),
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text(
+                    text = stringResource(R.string.settings_local_player_audio_formats_hint),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
 @Preview
 @Composable
 fun WidgetPreview() {
@@ -335,6 +494,30 @@ fun WidgetPreview() {
                         "This is a very long text that requires wrap around."
                 },
                 preference = booleanPref
+            )
+        }
+
+        entry { position ->
+            val formatPref =
+                object : Preferences.Preference<List<Preferences.LocalPlayerAudioFormat>> {
+                    override val value = listOf(
+                        Preferences.LocalPlayerAudioFormat.Flac,
+                        Preferences.LocalPlayerAudioFormat.Mp3
+                    )
+
+                    override fun asFlow() = flowOf(value)
+
+                    override suspend fun update(
+                        newValue: List<Preferences.LocalPlayerAudioFormat>
+                    ) {}
+                }
+            LocalPlayerFormatsPreference(
+                position = position,
+                title = "Formats title",
+                summaryProvider = { value ->
+                    "Enabled formats: ${value.joinToString(", ") }"
+                },
+                preference = formatPref
             )
         }
     }

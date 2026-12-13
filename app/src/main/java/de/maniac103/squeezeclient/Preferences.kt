@@ -166,6 +166,50 @@ class Preferences(appContext: Application) {
         transformWrite = { value -> value.prefValue }
     )
 
+    enum class LocalPlayerAudioFormat(val formatName: String, val labelResId: Int) {
+        Mp3("mp3", R.string.settings_audio_format_mp3),
+        Aac("aac", R.string.settings_audio_format_aac),
+        Ogg("ogg", R.string.settings_audio_format_ogg),
+        Flac("flc", R.string.settings_audio_format_flac)
+    }
+
+    val localPlayerWifiFormats: Preference<List<LocalPlayerAudioFormat>> get() =
+        localPlayerFormatsPreference(
+            key = "local_player_wifi_formats",
+            defaultValue = listOf(
+                LocalPlayerAudioFormat.Flac,
+                LocalPlayerAudioFormat.Ogg,
+                LocalPlayerAudioFormat.Aac,
+                LocalPlayerAudioFormat.Mp3
+            )
+        )
+
+    val localPlayerMobileFormats: Preference<List<LocalPlayerAudioFormat>> get() =
+        localPlayerFormatsPreference(
+            key = "local_player_mobile_formats",
+            defaultValue = listOf(
+                LocalPlayerAudioFormat.Mp3
+            )
+        )
+
+    private fun localPlayerFormatsPreference(
+        key: String,
+        defaultValue: List<LocalPlayerAudioFormat>
+    ) = TransformingPreferenceImpl(
+        stringPreference(
+            key,
+            defaultValue.joinToString(separator = ",", transform = { it.formatName })
+        ),
+        transformGet = { value ->
+            value?.split(",")
+                ?.map { f -> LocalPlayerAudioFormat.entries.first { f == it.formatName } }
+                ?: emptyList()
+        },
+        transformWrite = { value ->
+            value.joinToString(separator = ",", transform = { it.formatName })
+        }
+    )
+
     fun getOrCreateDeviceIdentifier(): UUID {
         val existing = prefs.getString("device_identifier", null)
         if (existing != null) {

@@ -67,6 +67,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -124,17 +125,6 @@ class LocalPlaybackService : LifecycleService() {
         startupTimestampNanos = System.nanoTime()
 
         runSlimproto()
-
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                preferences.localPlayerVolumeMode.asFlow().collectLatest { volumeMode ->
-                    val isFixedVolume = volumeMode == Preferences.LocalPlayerVolumeMode.Fixed
-                    if (isFixedVolume != slimproto.useFixedVolume) {
-                        restartSlimproto()
-                    }
-                }
-            }
-        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -245,13 +235,6 @@ class LocalPlaybackService : LifecycleService() {
         }
     }
 
-    private suspend fun restartSlimproto() {
-        slimproto.disconnect()
-        slimprotoJob?.cancel()
-        slimprotoJob?.join()
-        runSlimproto()
-    }
-
     private fun runSlimproto() {
         if (slimprotoJob != null) {
             throw IllegalStateException("Attempt to restart running slimproto")
@@ -262,33 +245,17 @@ class LocalPlaybackService : LifecycleService() {
     }
 
     private fun connectAndRunSlimproto() = lifecycleScope.launch {
-        val useFixedVolume =
-            preferences.localPlayerVolumeMode.value == Preferences.LocalPlayerVolumeMode.Fixed
         val scope = this
 
-        slimprotoStateFlow.emit(SlimprotoState.Disconnected)
         while (scope.isActive) {
             var connected = false
 
-            val isMeteredConnectionFlow = networkCapsFlow()
-                .map { it?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }
+            slimprotoInputDataFlow()
                 .distinctUntilChanged()
-            val formatPreferenceFlow = combine(
-                isMeteredConnectionFlow,
-                preferences.localPlayerWifiFormats.asFlow(),
-                preferences.localPlayerMobileFormats.asFlow()
-            ) { metered, wifiFormats, mobileFormats ->
-                when (metered) {
-                    null -> null
-                    true -> mobileFormats
-                    false -> wifiFormats
-                }
-            }
+                .collectLatest { [hasNetwork, formats, useFixedVolume] ->
+                    slimprotoStateFlow.emit(SlimprotoState.Disconnected)
 
-            formatPreferenceFlow
-                .distinctUntilChanged()
-                .collectLatest { formats ->
-                    if (formats == null) {
+                    if (!hasNetwork) {
                         Log.d(TAG, "No network connection for slimproto, waiting for change")
                         return@collectLatest
                     }
@@ -323,6 +290,34 @@ class LocalPlaybackService : LifecycleService() {
                     statusUpdateJob?.cancel()
                     slimprotoStateFlow.emit(SlimprotoState.Disconnected)
                 }
+        }
+    }
+
+    private data class SlimprotoInputData(
+        val hasNetwork: Boolean,
+        val formats: List<Preferences.LocalPlayerAudioFormat>,
+        val useFixedVolume: Boolean
+    )
+
+    private fun slimprotoInputDataFlow(): Flow<SlimprotoInputData> {
+        val isMeteredConnectionFlow = networkCapsFlow()
+            .map { it?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }
+            .distinctUntilChanged()
+        val useFixedVolumeFlow = preferences.localPlayerVolumeMode
+            .asFlow()
+            .map { it == Preferences.LocalPlayerVolumeMode.Fixed }
+
+        return combine(
+            isMeteredConnectionFlow,
+            useFixedVolumeFlow,
+            preferences.localPlayerWifiFormats.asFlow(),
+            preferences.localPlayerMobileFormats.asFlow()
+        ) { metered, useFixedVolume, wifiFormats, mobileFormats ->
+            SlimprotoInputData(
+                hasNetwork = metered != null,
+                formats = if (metered == true) mobileFormats else wifiFormats,
+                useFixedVolume = useFixedVolume
+            )
         }
     }
 

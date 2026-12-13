@@ -319,4 +319,36 @@ private fun LocalPlaybackSettingsGroup(
             preference = preferences.localPlayerVolumeMode
         )
     }
+
+    entry { position ->
+        LocalPlayerFormatsPreference(
+            position = position,
+            title = stringResource(R.string.settings_local_player_wifi_formats_title),
+            summaryProvider = { value ->
+                pluralStringResource(
+                    R.plurals.settings_local_player_formats_summary,
+                    value.size,
+                    value.size,
+                    value.map { stringResource(it.labelResId) }.joinToString(", ")
+                )
+            },
+            preference = preferences.localPlayerWifiFormats
+        )
+    }
+
+    entry { position ->
+        LocalPlayerFormatsPreference(
+            position = position,
+            title = stringResource(R.string.settings_local_player_mobile_formats_title),
+            summaryProvider = { value ->
+                pluralStringResource(
+                    R.plurals.settings_local_player_formats_summary,
+                    value.size,
+                    value.size,
+                    value.map { stringResource(it.labelResId) }.joinToString(", ")
+                )
+            },
+            preference = preferences.localPlayerMobileFormats
+        )
+    }
 }

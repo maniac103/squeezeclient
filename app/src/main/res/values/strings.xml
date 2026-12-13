@@ -174,6 +174,17 @@
     <string name="settings_local_player_volume_mode_summary_device">Server side volume controls the device media volume. The volume set thus will also affect other apps.</string>
     <string name="settings_local_player_volume_mode_summary_device_while_playing">Server side volume controls the device media volume during playback. When playback ends, volume is restored to its state at playback start.</string>
     <string name="settings_local_player_volume_mode_summary_fixed">Server side volume controls are disabled and playback volume is solely controlled by the device media volume.</string>
+    <string name="settings_local_player_wifi_formats_title">Audio formats in WiFi mode</string>
+    <string name="settings_local_player_mobile_formats_title">Audio formats in mobile network</string>
+    <plurals name="settings_local_player_formats_summary">
+        <item quantity="one">1 format selected (%2$s)</item>
+        <item quantity="other">%1$d formats selected (%2$s)</item>
+    </plurals>
+    <string name="settings_local_player_audio_formats_hint">Any format enabled here will be indicated as being supported towards the server. The order of formats determines the preference of formats to be used on server side.</string>
+    <string name="settings_audio_format_mp3">MP3</string>
+    <string name="settings_audio_format_aac">AAC</string>
+    <string name="settings_audio_format_flac">FLAC</string>
+    <string name="settings_audio_format_ogg">OGG</string>
 
     <string name="content_description_appbar_back">Go back</string>
     <string name="content_description_appbar_drawer">Open side menu</string>
@@ -212,4 +223,5 @@
     <string name="content_description_show_password">Show password</string>
     <string name="content_description_hide_password">Hide password</string>
     <string name="content_description_server_setup_refresh">Rediscover available servers</string>
+    <string name="content_description_drag_audio_format">Start moving audio format to select preference</string>
 </resources>

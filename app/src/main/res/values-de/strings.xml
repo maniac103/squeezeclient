@@ -173,6 +173,17 @@
     <string name="settings_local_player_volume_mode_summary_device">Die Medienlautstärke des Gerätes wird auf die vom Server gesetzte Lautstärke gesetzt. Dadurch wird dieser Wert auch für andere Apps verwendet.</string>
     <string name="settings_local_player_volume_mode_summary_device_while_playing">Die Medienlautstärke des Gerätes wird während der Wiedergabe auf die vom Server gesetzte Lautstärke gesetzt. Bei Ende der Wiedergabe wird die zuvor eingestellte Lautstärke wiederhergestellt.</string>
     <string name="settings_local_player_volume_mode_summary_fixed">Die serverseitige Lautstärkesteuerung ist deaktiviert, die Wiedergabelautstärke wird ausschließlich von der Medienlautstärke des Gerätes bestimmt.</string>
+    <string name="settings_local_player_wifi_formats_title">Audio-Formate im WLAN</string>
+    <string name="settings_local_player_mobile_formats_title">Audio-Formate im Mobilfunknetz</string>
+    <plurals name="settings_local_player_formats_summary">
+        <item quantity="one">1 Format ausgewählt (%2$s)</item>
+        <item quantity="other">%1$d Formate ausgewählt (%2$s)</item>
+    </plurals>
+    <string name="settings_local_player_audio_formats_hint">Die hier ausgewählten Formate bestimmen, in welchem Format der Server die Titel streamen wird. Die Reihenfolge bestimmt die Präferenz, d.h. je weiter oben ein Format steht, desto bevorzugter wird es vom Server verwendet.</string>
+    <string name="settings_audio_format_mp3">MP3</string>
+    <string name="settings_audio_format_aac">AAC</string>
+    <string name="settings_audio_format_flac">FLAC</string>
+    <string name="settings_audio_format_ogg">OGG</string>
 
     <string name="content_description_appbar_back">Zurück</string>
     <string name="content_description_appbar_drawer">Seitenmenü öffnen</string>
@@ -211,4 +222,5 @@
     <string name="content_description_show_password">Passwort anzeigen</string>
     <string name="content_description_hide_password">Passwort verstecken</string>
     <string name="content_description_server_setup_refresh">Erneut nach Servern suchen</string>
+    <string name="content_description_drag_audio_format">Audio-Format verschieben, um dessen Wichtigkeit festzulegen</string>
 </resources>

@@ -45,7 +45,7 @@ fun InputTimePicker(
     onInputSubmitted: (JiveAction) -> Job?,
     onClose: () -> Unit
 ) {
-    val (hour, minute) = input.initialText?.toIntOrNull()?.let { (it / 3600) to ((it / 60) % 60) }
+    val [hour, minute] = input.initialText?.toIntOrNull()?.let { (it / 3600) to ((it / 60) % 60) }
         ?: (Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).hour to 0)
     val state = rememberTimePickerState(
         initialHour = hour,

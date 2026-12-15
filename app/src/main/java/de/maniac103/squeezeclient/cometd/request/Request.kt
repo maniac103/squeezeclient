@@ -42,7 +42,7 @@ open class Request protected constructor(
                 }
                 params
                     .filterValues { v -> v != null }
-                    .forEach { (k, v) -> add("$k:$v") }
+                    .forEach { [k, v] -> add("$k:$v") }
             }
         )
     }

@@ -73,7 +73,7 @@ class PlayerDragState {
             ?.takeIf { it.isAttached }
             ?: return null
         return handles.entries
-            .firstOrNull { (_, c) ->
+            .firstOrNull { [_, c] ->
                 c.isAttached && list.localBoundingBoxOf(c).contains(position)
             }
             ?.key

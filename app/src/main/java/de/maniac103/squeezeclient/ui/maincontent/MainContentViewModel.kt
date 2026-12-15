@@ -99,7 +99,7 @@ class MainContentViewModel(
         combine(
             breadcrumbsFlowInternal,
             breadcrumbsVisibleFlow.onStart { emit(false) }
-        ) { (breadcrumbs, backProgress), visible ->
+        ) { [breadcrumbs, backProgress], visible ->
             BreadcrumbsState(breadcrumbs, backProgress, visible)
         }
             .stateIn(

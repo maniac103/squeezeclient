@@ -139,6 +139,7 @@ fun SwitchPreference(
                 preference.update(newValue)
             }
         }
+        Unit
     }
 
     Preference(

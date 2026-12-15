@@ -958,7 +958,7 @@ private fun determineMainLayout(
 
     return when {
         isFoldable -> {
-            val (listWidth, nowPlayingWidth) = if (hinge?.isVertical == true) {
+            val [listWidth, nowPlayingWidth] = if (hinge?.isVertical == true) {
                 with(density) {
                     val leftPaneWidthPx = hinge.bounds.left
                     val rightPaneStartPx =

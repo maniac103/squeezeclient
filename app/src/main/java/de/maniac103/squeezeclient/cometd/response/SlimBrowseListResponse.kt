@@ -161,11 +161,11 @@ fun Json.combineItemAndBaseActions(item: JsonObject, base: JsonObject?): JiveAct
         }
         val mergedParams: MutableMap<String, String?> = mutableMapOf("useContextMenu" to "1")
         // Include params from action object itself
-        actionObj["params"]?.jsonObject?.forEach { (k, elem) ->
+        actionObj["params"]?.jsonObject?.forEach { [k, elem] ->
             mergedParams[k] = elem.jsonPrimitive.contentOrNull
         }
         // In case of the base action object, also include the item params
-        itemParamsObj?.forEach { (k, elem) ->
+        itemParamsObj?.forEach { [k, elem] ->
             mergedParams[k] = elem.jsonPrimitive.contentOrNull
         }
         cmd?.let { JiveAction(cmd, mergedParams, nextWindow, window?.isContextMenu) }
@@ -304,7 +304,7 @@ fun Json.combineItemAndBaseActions(item: JsonObject, base: JsonObject?): JiveAct
                 // Depending on server settings, for a single track playAction might point to either
                 // the track or the album it belongs to, so prefer the parameters of the moreAction
                 // if available
-                val params = (moreAction ?: playAction).params.filter { (k, v) ->
+                val params = (moreAction ?: playAction).params.filter { [k, v] ->
                     k in setOf("track_id", "album_id", "artist_id", "genre_id", "year") && v != null
                 }
                 DownloadRequestData(

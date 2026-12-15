@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.reset()
 
-                val (node, compatible) = connectToPhone()
+                val [node, compatible] = connectToPhone()
                 viewModel.updatePhoneNode(node, compatible)
 
                 if (node != null && compatible) {

@@ -196,7 +196,7 @@ class LocalPlayer(
             .build()
         val dataSourceFactoryForHeaders = DataSource.Factory {
             val dataSource = dataSourceFactory.createDataSource()
-            headers.forEach { (k, v) -> dataSource.setRequestProperty(k, v) }
+            headers.forEach { [k, v] -> dataSource.setRequestProperty(k, v) }
             dataSource
         }
 

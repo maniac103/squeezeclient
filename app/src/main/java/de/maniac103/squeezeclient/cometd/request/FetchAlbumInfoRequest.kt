@@ -24,7 +24,7 @@ import de.maniac103.squeezeclient.model.PlayerId
 class FetchAlbumInfoRequest(playerId: PlayerId, baseAction: JiveAction) :
     Request(playerId, PagingParams.All, "albums") {
     init {
-        baseAction.params.forEach { (k, v) -> params[k] = v }
+        baseAction.params.forEach { [k, v] -> params[k] = v }
         params["tags"] = "yE"
     }
 }

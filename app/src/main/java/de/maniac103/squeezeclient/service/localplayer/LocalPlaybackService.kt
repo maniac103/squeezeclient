@@ -268,7 +268,7 @@ class LocalPlaybackService :
         val channel = NotificationManagerCompat.from(this)
             .getOrCreateNotificationChannel(resources, NotificationIds.CHANNEL_LOCAL_PLAYBACK)
 
-        val (title, content) = when (state) {
+        val [title, content] = when (state) {
             is SlimprotoState.Disconnected -> Pair(
                 getString(R.string.local_player_notification_title_disconnected),
                 getString(
@@ -329,7 +329,7 @@ class LocalPlaybackService :
     private suspend fun sendStatus(type: SlimprotoSocket.StatusType) {
         val nowNanos = System.nanoTime()
         val elapsed = (nowNanos - startupTimestampNanos).toDuration(DurationUnit.NANOSECONDS)
-        val (bufferFullness, bufferSize) = player.estimateBufferFullnessAndSize()
+        val [bufferFullness, bufferSize] = player.estimateBufferFullnessAndSize()
 
         slimproto.sendStatus(
             type,

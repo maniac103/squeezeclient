@@ -24,7 +24,7 @@ import de.maniac103.squeezeclient.model.PlayerId
 class FetchTrackInfoRequest(playerId: PlayerId, baseAction: JiveAction) :
     Request(playerId, PagingParams.All, "tracks") {
     init {
-        baseAction.params.forEach { (k, v) -> params[k] = v }
+        baseAction.params.forEach { [k, v] -> params[k] = v }
         params["tags"] = "dtE"
     }
 }

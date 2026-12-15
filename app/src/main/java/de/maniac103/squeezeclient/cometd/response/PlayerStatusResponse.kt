@@ -135,7 +135,7 @@ data class PlayerStatusResponse(
             "-" -> playlistCurrentIndex
             else -> jsonValue.toInt()
         }
-        val (playlist, reachableCount) = if (items != null) {
+        val [playlist, reachableCount] = if (items != null) {
             val playlist = items.mapNotNull { it.asModelPlaylistItem(json, base) }
             val filteredItems = items.size - playlist.size
             // This assumes filtered items are at the end of the response

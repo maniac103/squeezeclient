@@ -301,7 +301,7 @@ fun MainContent(
     LaunchedEffect(backStack, navigationEventState.transitionState) {
         snapshotFlow {
             backStack.toList() to navigationEventState.transitionState
-        }.collect { (stack, transitionState) ->
+        }.collect { [stack, transitionState] ->
             viewModel.onBreadcrumbsChanged(stack, transitionState)
         }
     }

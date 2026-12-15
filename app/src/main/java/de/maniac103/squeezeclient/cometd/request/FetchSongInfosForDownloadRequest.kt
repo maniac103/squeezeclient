@@ -23,7 +23,7 @@ import de.maniac103.squeezeclient.model.PagingParams
 class FetchSongInfosForDownloadRequest(data: DownloadRequestData) :
     Request(null, PagingParams.All, *data.cmd.toTypedArray()) {
     init {
-        data.params.forEach { (k, v) -> params[k] = v }
+        data.params.forEach { [k, v] -> params[k] = v }
         params["tags"] = data.tags
     }
 }

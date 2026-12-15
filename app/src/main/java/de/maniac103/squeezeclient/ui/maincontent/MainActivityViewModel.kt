@@ -50,7 +50,7 @@ class MainActivityViewModel(
     ) { state, serverConfig, selectedId -> Triple(state, serverConfig, selectedId) }
 
     val stateFlow = stateSelectedPlayerAndConfigFlow
-        .map { (state, serverConfig, selectedId) ->
+        .map { [state, serverConfig, selectedId] ->
             if (lastSelectedPlayerAndConfig?.first != serverConfig) {
                 // Invalidate last known player once server config changes
                 lastSelectedPlayerAndConfig = null

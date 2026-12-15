@@ -24,6 +24,6 @@ import de.maniac103.squeezeclient.model.PlayerId
 class FetchItemsForActionRequest(playerId: PlayerId, action: JiveAction, page: PagingParams) :
     Request(playerId, page, *action.cmd.toTypedArray()) {
     init {
-        action.params.forEach { (k, v) -> params[k] = v }
+        action.params.forEach { [k, v] -> params[k] = v }
     }
 }

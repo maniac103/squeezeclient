@@ -246,7 +246,7 @@ private fun Modifier.playerDragGestures(
                     break
                 }
                 if (!change.pressed) {
-                    dragState.end()?.let { (draggedPlayerId, dropTarget) ->
+                    dragState.end()?.let { [draggedPlayerId, dropTarget] ->
                         when (dropTarget) {
                             is DropTarget.Player -> onSync(dropTarget.id, draggedPlayerId)
                             is DropTarget.Unsync -> onUnsync(draggedPlayerId)

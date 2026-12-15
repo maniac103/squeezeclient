@@ -192,7 +192,7 @@ class SlimprotoSocket(preferences: Preferences) {
     private fun parseStreamPacket(buffer: ByteBuffer): CommandPacket {
         if (buffer.remaining() < 24) throw IllegalArgumentException()
         val commandByte = buffer.get().toInt().toChar()
-        val (autostart, directStreaming) = when (val t = buffer.get().toInt().toChar()) {
+        val [autostart, directStreaming] = when (val t = buffer.get().toInt().toChar()) {
             '0' -> Pair(false, false)
             '1' -> Pair(true, false)
             '2' -> Pair(false, true)
@@ -340,7 +340,7 @@ class SlimprotoSocket(preferences: Preferences) {
     }
 
     suspend fun sendResponseReceived(resp: Response) {
-        val headers = resp.headers.joinToString("\n") { (k, v) -> "$k: $v" }
+        val headers = resp.headers.joinToString("\n") { [k, v] -> "$k: $v" }
         val headersString =
             "${resp.protocol.toString().uppercase()} ${resp.code} ${resp.message}\n$headers"
         val headersBytes = headersString.toByteArray(Charsets.US_ASCII)
@@ -457,7 +457,11 @@ class SlimprotoSocket(preferences: Preferences) {
         }
 
         fun closeQuietly() {
-            runCatching { close() }
+            try {
+                close()
+            } catch (_: Exception) {
+                // ignored
+            }
         }
 
         override fun close() {

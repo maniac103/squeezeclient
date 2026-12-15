@@ -41,7 +41,7 @@ data class JiveAction(
     fun withInputValue(input: String): JiveAction {
         val newCmd = cmd.toMutableList()
         val newParams = mutableMapOf<String, String?>()
-        params.entries.forEach { (k, v) ->
+        params.entries.forEach { [k, v] ->
             when {
                 v == "__INPUT__" -> newCmd += input
                 v == "__TAGGEDINPUT__" -> newParams[k] = input

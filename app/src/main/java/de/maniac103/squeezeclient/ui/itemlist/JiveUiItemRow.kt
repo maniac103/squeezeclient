@@ -203,7 +203,7 @@ fun JiveUiItemRowPreview() {
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {
         val widgets = generateJiveUiPreviewWidgets()
-        widgets.forEachIndexed { index, (item, busy) ->
+        widgets.forEachIndexed { index, [item, busy] ->
             JiveUiItemRow(
                 item = item,
                 index = index,

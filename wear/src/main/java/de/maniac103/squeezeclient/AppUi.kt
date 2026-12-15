@@ -181,18 +181,18 @@ fun BoxScope.StatusMessage(textResId: Int, node: Node?) {
 
 @Composable
 fun PlayerRow(playerInfo: PlayerInfo, isActive: Boolean, onClick: (PlayerInfo) -> Unit) {
-    val (stateStringResId, stateIconResId) = if (!playerInfo.isPowered) {
-        Pair(R.string.player_state_off, R.drawable.ic_power_plug_off_24dp)
+    val [stateStringResId, stateIconResId] = if (!playerInfo.isPowered) {
+        R.string.player_state_off to R.drawable.ic_power_plug_off_24dp
     } else {
         when (playerInfo.playState) {
             PlayerInfo.PlayState.Playing ->
-                Pair(R.string.player_state_playing, R.drawable.ic_play_24dp)
+                R.string.player_state_playing to R.drawable.ic_play_24dp
 
             PlayerInfo.PlayState.Paused ->
-                Pair(R.string.player_state_paused, R.drawable.ic_pause_24dp)
+                R.string.player_state_paused to R.drawable.ic_pause_24dp
 
             PlayerInfo.PlayState.Stopped ->
-                Pair(R.string.player_state_stopped, R.drawable.ic_stop_24dp)
+                R.string.player_state_stopped to R.drawable.ic_stop_24dp
         }
     }
     Chip(

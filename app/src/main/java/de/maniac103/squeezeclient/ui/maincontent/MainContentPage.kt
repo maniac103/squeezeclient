@@ -143,7 +143,7 @@ fun MainContentPage(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                val (compensationPx, scale) = when (runAnimationState.value) {
+                val [compensationPx, scale] = when (runAnimationState.value) {
                     true -> bottomPlaceholderCompensation.value.toPx() to scale.value
                     else -> 0F to 1F
                 }

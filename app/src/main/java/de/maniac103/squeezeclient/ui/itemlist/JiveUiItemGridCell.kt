@@ -140,7 +140,7 @@ fun SlimBrowseItemGridCellPreview() {
         columns = GridCells.Adaptive(160.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        items(items) { (item, busy) ->
+        items(items) { [item, busy] ->
             JiveUiItemGridCell(
                 item = item,
                 serverConfig = null,

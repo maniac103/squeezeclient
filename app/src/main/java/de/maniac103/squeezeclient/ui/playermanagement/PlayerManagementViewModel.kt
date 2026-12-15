@@ -65,7 +65,7 @@ class PlayerManagementViewModel(private val connectionHelper: ConnectionHelper) 
         }
         .map { playerIdsAndStatus ->
             val playerData = playerIdsAndStatus
-                .map { (playerData, playerId, status) ->
+                .map { [playerData, playerId, status] ->
                     val master = if (status.syncMaster != playerId) status.syncMaster else null
                     val nowPlayingInfo = if (master == null) status.playlist.nowPlaying else null
                     val playbackState = if (master == null) status.playbackState else null
@@ -124,7 +124,7 @@ class PlayerManagementViewModel(private val connectionHelper: ConnectionHelper) 
     val uiStateFlow = combine(connectionHelper.state, playerInfoBackendFlow) { state, playerData ->
         state to playerData
     }
-        .map { (state, playerData) ->
+        .map { [state, playerData] ->
             when (state) {
                 is ConnectionState.Disconnected -> {
                     PlayerManagementUiState.Disconnected

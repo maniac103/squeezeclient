@@ -75,7 +75,7 @@ internal class SubscriptionTrackerInstance(private val tag: String) {
 
     internal fun dumpActive() {
         Log.d(TAG, "For $tag: ${active.size} active subscriber(s)")
-        active.forEach { (id, trace) -> Log.d(TAG, "still active: #$id", trace) }
+        active.forEach { [id, trace] -> Log.d(TAG, "still active: #$id", trace) }
     }
 }
 

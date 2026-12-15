@@ -117,7 +117,7 @@ class WearListenerService :
                     combine(playerIdAndStatusFlows) { it.toList() }
                 }
                 .map { playerIdsAndStatus ->
-                    playerIdsAndStatus.map { (id, ps) ->
+                    playerIdsAndStatus.map { [id, ps] ->
                         val infoState = when (ps.playbackState) {
                             PlayerStatus.PlayState.Stopped -> PlayerInfo.PlayState.Stopped
                             PlayerStatus.PlayState.Paused -> PlayerInfo.PlayState.Paused

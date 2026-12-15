@@ -207,7 +207,7 @@ class MainActivity : ComponentActivity() {
             rationaleDialogTextResId =
                 R.string.local_network_permission_rationale_message,
             rationaleDialogCancelButtonTextResId =
-                R.string.local_player_notification_permission_rationale_cancel
+                R.string.local_network_permission_rationale_cancel
         )
         if (granted) {
             localNetworkPermissionRequiredFlow.value = false

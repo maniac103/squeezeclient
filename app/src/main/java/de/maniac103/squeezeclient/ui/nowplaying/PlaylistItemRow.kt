@@ -17,6 +17,7 @@
 
 package de.maniac103.squeezeclient.ui.nowplaying
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -43,6 +44,7 @@ internal fun PlaylistItemRow(
     serverConfig: ServerConfiguration?,
     modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
     onClick: () -> Unit = {}
 ) {
     val subtext = when {
@@ -56,6 +58,7 @@ internal fun PlaylistItemRow(
         colors = colors,
         selected = isSelected,
         onClick = onClick,
+        interactionSource = interactionSource,
         supportingContent = {
             subtext.takeIf { it.isNotEmpty() }?.let { Text(it) }
         },

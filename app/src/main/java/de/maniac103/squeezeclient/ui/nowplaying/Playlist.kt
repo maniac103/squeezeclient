@@ -17,8 +17,8 @@
 
 package de.maniac103.squeezeclient.ui.nowplaying
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +39,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -47,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -176,12 +176,16 @@ fun Playlist(
             ReorderableItem(
                 reorderableLazyListState,
                 key = item.hashCode()
-            ) { isDragging ->
-                val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp)
+            ) {
                 val shapes = ListItemDefaults.segmentedShapes(index, items.size)
                 val dismissState = rememberSwipeToDismissBoxState()
+                val swiping by remember(dismissState) {
+                    computedStateOf {
+                        dismissState.dismissDirection != SwipeToDismissBoxValue.Settled
+                    }
+                }
                 val isSelected = index == selectedItemPosition
-                val backgroundShape = if (isSelected) shapes.selectedShape else shapes.shape
+                val interactionSource = remember { MutableInteractionSource() }
 
                 SwipeToDismissBox(
                     state = dismissState,
@@ -189,10 +193,12 @@ fun Playlist(
                     enableDismissFromEndToStart = true,
                     onDismiss = { onRemovePlaylistItem(index) },
                     backgroundContent = {
-                        DeleteBackground(
-                            dismissState = dismissState,
-                            shape = backgroundShape
-                        )
+                        if (swiping) {
+                            DeleteBackground(
+                                dismissState = dismissState,
+                                shape = if (isSelected) shapes.selectedShape else shapes.shape
+                            )
+                        }
                     },
                     content = {
                         PlaylistItemRow(
@@ -201,12 +207,10 @@ fun Playlist(
                             colors = itemColors,
                             serverConfig = serverConfig,
                             isSelected = index == selectedItemPosition,
+                            interactionSource = interactionSource,
                             onClick = { onPlaylistItemSelected(index) },
-                            modifier = Modifier.shadow(
-                                elevation = elevation,
-                                shape = backgroundShape
-                            ),
                             dragHandleModifier = Modifier.draggableHandle(
+                                interactionSource = interactionSource,
                                 onDragStarted = {
                                     dragStartIndex = index
                                     hapticFeedback.performHapticFeedback(

@@ -93,6 +93,7 @@
     <string name="browse_random_play">Random</string>
     <string name="browse_info">Information</string>
     <string name="browse_play_all">Play all</string>
+    <string name="browse_add_to_playlist">Add to playlist</string>
 
     <string name="browse_setup_needed_title">Server setup required</string>
     <string name="browse_setup_needed_subtitle">Setting up the connection to the Lyrion server in the app settings is required for content to get available.</string>

@@ -92,6 +92,7 @@
     <string name="browse_random_play">Zufall</string>
     <string name="browse_info">Information</string>
     <string name="browse_play_all">Alle abspielen</string>
+    <string name="browse_add_to_playlist">Zur Wiedergabeliste hinzufügen</string>
 
     <string name="browse_setup_needed_title">Server-Einrichtung erforderlich</string>
     <string name="browse_setup_needed_subtitle">Da die Medienbibliothek serverseitig zur Verfügung gestellt wird, muss die Verbindung zum Lyrion-Server eingerichtet werden, bevor Inhalte verfügbar werden können.</string>

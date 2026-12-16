@@ -91,6 +91,18 @@ sealed interface LibraryTreeNode {
             internal const val PREFIX = "sc:b:"
         }
     }
+
+    @Serializable
+    data class ActionItem(val title: String, val action: JiveAction) : LibraryTreeNode {
+        override val browsable get() = false
+        override val playable get() = true
+
+        override fun toMediaId() = encodeToId(PREFIX)
+
+        companion object {
+            internal const val PREFIX = "sc:a:"
+        }
+    }
 }
 
 fun String.toTreeNode(): LibraryTreeNode? = when {
@@ -112,6 +124,9 @@ fun String.toTreeNode(): LibraryTreeNode? = when {
 
     startsWith(LibraryTreeNode.InfoItem.PREFIX) ->
         decodeToNode<LibraryTreeNode.InfoItem>(LibraryTreeNode.InfoItem.PREFIX)
+
+    startsWith(LibraryTreeNode.ActionItem.PREFIX) ->
+        decodeToNode<LibraryTreeNode.ActionItem>(LibraryTreeNode.ActionItem.PREFIX)
 
     else -> null
 }

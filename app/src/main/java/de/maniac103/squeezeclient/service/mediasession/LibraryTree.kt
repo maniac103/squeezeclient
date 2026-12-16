@@ -144,6 +144,8 @@ class LibraryTree(
                     page = page,
                     pageSize = pageSize
                 )
+
+            is LibraryTreeNode.ActionItem -> LibraryResult.ofItemList(emptyList(), null)
         }
     }
 
@@ -220,8 +222,16 @@ class LibraryTree(
         items: List<MediaItem>,
         playFirstItem: Boolean
     ) = items.mapIndexedNotNull { index, item ->
-        val node = item.mediaId.toTreeNode() as? LibraryTreeNode.BrowseItem
-        val action = if (playFirstItem && index == 0) node?.play else node?.add
+        val node = item.mediaId.toTreeNode()
+        val action = when (node) {
+            is LibraryTreeNode.ActionItem -> node.action
+
+            is LibraryTreeNode.BrowseItem ->
+                if (playFirstItem && index == 0) node.play else node.add
+
+            else -> null
+        }
+
         if (action != null) {
             connectionHelper.executeAction(playerId, action)
         }
@@ -232,6 +242,7 @@ class LibraryTree(
         val title = when (node) {
             is LibraryTreeNode.HomeMenuItem -> node.title
             is LibraryTreeNode.BrowseItem -> node.title
+            is LibraryTreeNode.ActionItem -> node.title
             else -> throw IllegalArgumentException()
         }
         val metadata = MediaMetadata.Builder()
@@ -264,8 +275,28 @@ class LibraryTree(
         return listResult.fold(
             onSuccess = { list ->
                 val items = buildList {
-                    if (parentNode?.isTrackList == true && parentNode.play != null) {
-                        add(playItem(parentNode))
+                    if (parentNode?.isTrackList == true) {
+                        parentNode.play
+                            ?.let {
+                                actionItem(
+                                    titleResId = R.string.browse_play_all,
+                                    iconResId = R.drawable.ic_play_24dp,
+                                    parentTitle = parentNode.title,
+                                    action = it
+                                )
+                            }
+                            ?.also { add(it) }
+
+                        parentNode.add
+                            ?.let {
+                                actionItem(
+                                    titleResId = R.string.browse_add_to_playlist,
+                                    iconResId = R.drawable.ic_add_to_playlist_24dp,
+                                    parentTitle = parentNode.title,
+                                    action = it
+                                )
+                            }
+                            ?.also { add(it) }
                     }
                     addAll(list.items.map { browseItem(it) })
                 }
@@ -483,13 +514,19 @@ class LibraryTree(
             .build()
     }
 
-    private fun playItem(node: LibraryTreeNode.BrowseItem): MediaItem {
+    private fun actionItem(
+        titleResId: Int,
+        iconResId: Int,
+        parentTitle: String,
+        action: JiveAction
+    ): MediaItem {
+        val node = LibraryTreeNode.ActionItem(parentTitle, action)
         val metadata = MediaMetadata.Builder()
-            .setTitle(context.getString(R.string.browse_play_all))
-            .setSubtitle(node.title)
-            .setArtworkUri(iconResourceUri(R.drawable.ic_play_24dp))
-            .setIsBrowsable(false)
-            .setIsPlayable(true)
+            .setTitle(context.getString(titleResId))
+            .setSubtitle(parentTitle)
+            .setArtworkUri(iconResourceUri(iconResId))
+            .setIsBrowsable(node.browsable)
+            .setIsPlayable(node.playable)
             .build()
         return MediaItem.Builder()
             .setMediaId(node.toMediaId())

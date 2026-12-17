@@ -18,6 +18,8 @@
 package de.maniac103.squeezeclient.ui.playermanagement
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
@@ -143,9 +145,10 @@ internal fun PlayerList(
 
                 PlayerRow(
                     player = player,
-                    state = when (isDropTarget) {
-                        true -> RowState.DropTarget
-                        false -> RowState.Idle
+                    state = when {
+                        isDragged -> RowState.Dragged
+                        isDropTarget -> RowState.DropTarget
+                        else -> RowState.Idle
                     },
                     position = position,
                     modifier = Modifier
@@ -186,24 +189,25 @@ internal fun PlayerList(
                     .offset { IntOffset(0, dragState.previewTop.roundToInt()) }
             )
 
-            if (dragState.hovered is DropTarget.Player) {
-                val height = dragState.determineItemHeight(draggedPlayer.playerId.listKey)
-                AnimatedVisibility(visible = height != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(height ?: 0.dp)
-                            .offset { IntOffset(0, dragState.previewTop.roundToInt()) }
-                    ) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.ic_link_24dp),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .size(64.dp)
-                                .align(Alignment.Center)
-                        )
-                    }
+            AnimatedVisibility(
+                visible = dragState.hovered is DropTarget.Player,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(dragState.draggedItemHeightDp())
+                    .offset { IntOffset(0, dragState.previewTop.roundToInt()) }
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_link_24dp),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(64.dp)
+                    )
                 }
             }
         }

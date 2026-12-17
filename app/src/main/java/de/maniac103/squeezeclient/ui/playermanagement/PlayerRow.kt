@@ -17,8 +17,11 @@
 
 package de.maniac103.squeezeclient.ui.playermanagement
 
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
@@ -91,27 +94,48 @@ internal fun DragDropAwareRow(
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     content: @Composable RowScope.() -> Unit
 ) {
-    val animationSpec = tween<Float>(250)
-    val rowScale by animateFloatAsState(
-        targetValue = if (state == RowState.Dragged) 0.95F else 1F,
-        animationSpec = animationSpec,
-        label = "rowScale"
-    )
-    val contentScale by animateFloatAsState(
-        targetValue = if (state == RowState.DropTarget) 0.9F else 1F,
-        animationSpec = animationSpec,
-        label = "contentScale"
-    )
-    val contentAlpha by animateFloatAsState(
-        targetValue = if (state == RowState.Dragged) 0.9F else 1F,
-        animationSpec = animationSpec,
-        label = "contentAlpha"
-    )
+    val transitionState = remember {
+        // A row created as Dragged starts from Idle, so there is something to animate from
+        MutableTransitionState(if (state == RowState.Dragged) RowState.Idle else state)
+    }
+    transitionState.targetState = state
+    val transition = rememberTransition(transitionState, label = "row")
 
-    val background = when (state) {
-        RowState.Idle -> MaterialTheme.colorScheme.surface
-        RowState.Dragged -> MaterialTheme.colorScheme.surfaceVariant
-        RowState.DropTarget -> MaterialTheme.colorScheme.surfaceDim
+    val rowScale by transition.animateFloat(
+        transitionSpec = { tween(250) },
+        label = "rowScale"
+    ) { if (it == RowState.Dragged) 0.95F else 1F }
+
+    val contentScale by transition.animateFloat(
+        transitionSpec = { tween(250) },
+        label = "contentScale"
+    ) { if (it == RowState.DropTarget) 0.9F else 1F }
+
+    val contentAlpha by transition.animateFloat(
+        transitionSpec = { tween(250) },
+        label = "contentAlpha"
+    ) { if (it == RowState.Dragged) 0.9F else 1F }
+
+    val backgroundColor by transition.animateColor(
+        transitionSpec = { tween(250) },
+        label = "backgroundColor"
+    ) {
+        when (it) {
+            RowState.Idle -> MaterialTheme.colorScheme.surface
+            RowState.Dragged -> MaterialTheme.colorScheme.secondaryContainer
+            RowState.DropTarget -> MaterialTheme.colorScheme.surfaceContainerLow
+        }
+    }
+
+    val contentColor by transition.animateColor(
+        transitionSpec = { tween(250) },
+        label = "contentColor"
+    ) {
+        when (it) {
+            RowState.Idle -> MaterialTheme.colorScheme.onSurface
+            RowState.Dragged -> MaterialTheme.colorScheme.onSecondaryContainer
+            RowState.DropTarget -> MaterialTheme.colorScheme.onSurface
+        }
     }
 
     val isFirst = position == RowPosition.Single || position == RowPosition.First
@@ -137,7 +161,8 @@ internal fun DragDropAwareRow(
             bottomEnd = bottomCornerRadius
         ),
         colors = CardDefaults.cardColors(
-            containerColor = background
+            containerColor = backgroundColor,
+            contentColor = contentColor
         ),
         modifier = modifier
             .padding(
@@ -146,21 +171,21 @@ internal fun DragDropAwareRow(
                 top = if (isFirst) 4.dp else 1.dp,
                 bottom = if (isLast) 4.dp else 1.dp
             )
-            .graphicsLayer(
-                scaleX = rowScale,
-                scaleY = rowScale,
+            .graphicsLayer {
+                scaleX = rowScale
+                scaleY = rowScale
                 alpha = contentAlpha
-            )
+            }
     ) {
         Row(
             horizontalArrangement = horizontalArrangement,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(8.dp)
-                .graphicsLayer(
-                    scaleX = contentScale,
+                .graphicsLayer {
+                    scaleX = contentScale
                     scaleY = contentScale
-                )
+                }
         ) {
             content()
         }

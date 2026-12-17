@@ -29,7 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import de.maniac103.squeezeclient.model.PlayerId
 import kotlin.math.abs
 import kotlin.math.sign
@@ -61,6 +61,11 @@ class PlayerDragState {
     private val handles = mutableMapOf<String, LayoutCoordinates>()
 
     @Composable
+    fun draggedItemHeightDp() = with(LocalDensity.current) {
+        draggedItemHeight.toDp()
+    }
+
+    @Composable
     fun Modifier.dragHandleModifier(key: String): Modifier {
         DisposableEffect(key) {
             onDispose { handles.remove(key) }
@@ -78,8 +83,6 @@ class PlayerDragState {
             }
             ?.key
     }
-
-    fun determineItemHeight(key: String) = handles[key]?.size?.height?.dp
 
     // --- drag lifecycle ---
     fun start(player: PlayerData, top: Float, height: Float) {

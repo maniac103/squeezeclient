@@ -19,16 +19,11 @@ package de.maniac103.squeezeclient.ui.playermanagement
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import de.maniac103.squeezeclient.model.PlayerId
 import kotlin.math.abs
@@ -58,41 +53,24 @@ class PlayerDragState {
 
     val previewTop get() = dragStartTop + dragOffsetY
 
-    var listCoordinates: LayoutCoordinates? = null
-    private val handles = mutableMapOf<String, LayoutCoordinates>()
-
     @Composable
     fun draggedItemHeightDp() = with(LocalDensity.current) {
         draggedItemHeight.toDp()
     }
 
-    @Composable
-    fun Modifier.dragHandleModifier(key: String): Modifier {
-        DisposableEffect(key) {
-            onDispose { handles.remove(key) }
-        }
-        return onGloballyPositioned { handles[key] = it }
-    }
+    fun start(player: PlayerData, listState: LazyListState): Boolean {
+        val item = listState.layoutInfo.visibleItemsInfo
+            .firstOrNull { it.key == player.playerId.listKey }
+            ?: return false
 
-    fun findKeyAtPosition(position: Offset): String? {
-        val list = listCoordinates
-            ?.takeIf { it.isAttached }
-            ?: return null
-        return handles.entries
-            .firstOrNull { [_, c] ->
-                c.isAttached && list.localBoundingBoxOf(c).contains(position)
-            }
-            ?.key
-    }
-
-    // --- drag lifecycle ---
-    fun start(player: PlayerData, top: Float, height: Float) {
         draggedPlayerId = player.playerId
         draggedIsSlave = player.master != null
-        dragStartTop = top
+        dragStartTop = item.offset.toFloat() + listState.layoutInfo.beforeContentPadding
         dragOffsetY = 0F
-        draggedItemHeight = height
+        draggedItemHeight = item.size.toFloat()
         hovered = null
+
+        return true
     }
 
     fun dragBy(delta: Float, players: List<PlayerData>, listState: LazyListState) {

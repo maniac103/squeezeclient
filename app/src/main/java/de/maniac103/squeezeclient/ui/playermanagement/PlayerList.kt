@@ -22,6 +22,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
@@ -48,9 +50,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.IntOffset
@@ -115,13 +116,6 @@ internal fun PlayerList(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(scrollConnection)
-                .playerDragGestures(
-                    dragState = dragState,
-                    listState = listState,
-                    players = currentPlayers,
-                    onSync = onSync,
-                    onUnsync = onUnsync
-                )
         ) {
             items(
                 items = players,
@@ -154,9 +148,14 @@ internal fun PlayerList(
                     modifier = Modifier
                         .animateItem()
                         .alpha(if (isDragged) 0f else 1f),
-                    dragHandleModifier = with(dragState) {
-                        Modifier.dragHandleModifier(player.playerId.listKey)
-                    },
+                    dragHandleModifier = Modifier.dragHandle(
+                        player = player,
+                        dragState = dragState,
+                        listState = listState,
+                        players = currentPlayers,
+                        onSync = onSync,
+                        onUnsync = onUnsync
+                    ),
                     onChangePlaybackState = onChangePlaybackState,
                     onTogglePower = onTogglePower,
                     onChangeVolume = onChangeVolume
@@ -214,56 +213,55 @@ internal fun PlayerList(
     }
 }
 
-private fun Modifier.playerDragGestures(
+@Composable
+private fun Modifier.dragHandle(
+    player: PlayerData,
     dragState: PlayerDragState,
     listState: LazyListState,
     players: State<List<PlayerData>>,
     onSync: (PlayerId, PlayerId) -> Unit,
     onUnsync: (PlayerId) -> Unit
-) = this
-    .onGloballyPositioned { dragState.listCoordinates = it }
-    .pointerInput(dragState, listState) {
+): Modifier {
+    val pinnable = LocalPinnableContainer.current
+    val currentPlayer by rememberUpdatedState(player)
+    val currentOnSync by rememberUpdatedState(onSync)
+    val currentOnUnsync by rememberUpdatedState(onUnsync)
+
+    return pointerInput(player.playerId, dragState, listState, pinnable) {
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val key = dragState.findKeyAtPosition(down.position)
-                ?: return@awaitEachGesture
-            val player = players.value
-                .firstOrNull { key == it.playerId.listKey }
-                ?: return@awaitEachGesture
-            val item = listState.layoutInfo.visibleItemsInfo
-                .firstOrNull { it.key == key }
-                ?: return@awaitEachGesture
+            val down = awaitFirstDown(requireUnconsumed = false)
+            // Only one drag at a time
+            if (dragState.draggedPlayerId != null) {
+                return@awaitEachGesture
+            }
+
+            if (!dragState.start(player = currentPlayer, listState = listState)) {
+                return@awaitEachGesture
+            }
 
             down.consume()
-            dragState.start(
-                player = player,
-                top = item.offset.toFloat() + listState.layoutInfo.beforeContentPadding,
-                height = item.size.toFloat()
-            )
-
-            while (true) {
-                val change = awaitPointerEvent(PointerEventPass.Initial)
-                    .changes
-                    .firstOrNull { it.id == down.id }
-                if (change == null) {
-                    dragState.cancel()
-                    break
+            val pin = pinnable?.pin()
+            try {
+                val released = drag(down.id) { change ->
+                    dragState.dragBy(
+                        delta = change.position.y - change.previousPosition.y,
+                        players = players.value,
+                        listState = listState
+                    )
+                    change.consume()
                 }
-                if (!change.pressed) {
-                    dragState.end()?.let { [draggedPlayerId, dropTarget] ->
-                        when (dropTarget) {
-                            is DropTarget.Player -> onSync(dropTarget.id, draggedPlayerId)
-                            is DropTarget.Unsync -> onUnsync(draggedPlayerId)
+                if (released) {
+                    dragState.end()?.let { [id, target] ->
+                        when (target) {
+                            is DropTarget.Player -> currentOnSync(target.id, id)
+                            DropTarget.Unsync -> currentOnUnsync(id)
                         }
                     }
-                    break
                 }
-                dragState.dragBy(
-                    delta = change.position.y - change.previousPosition.y,
-                    players = players.value,
-                    listState = listState
-                )
-                change.consume()
+            } finally {
+                dragState.cancel() // no-op after end()
+                pin?.release()
             }
         }
     }
+}

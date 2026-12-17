@@ -28,7 +28,9 @@ sealed class ChangePlaybackStateRequest(playerId: PlayerId, vararg cmd: String) 
             "play",
             fadeInDuration.inWholeSeconds.let { if (it > 0) " $it" else "" }
         )
+
     class Pause(playerId: PlayerId) : ChangePlaybackStateRequest(playerId, "pause", "1")
+
     class Unpause(playerId: PlayerId, fadeInDuration: Duration) :
         ChangePlaybackStateRequest(
             playerId,
@@ -36,5 +38,6 @@ sealed class ChangePlaybackStateRequest(playerId: PlayerId, vararg cmd: String) 
             "0",
             fadeInDuration.inWholeSeconds.let { if (it > 0) " $it" else "" }
         )
+
     class Stop(playerId: PlayerId) : ChangePlaybackStateRequest(playerId, "stop")
 }

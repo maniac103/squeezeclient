@@ -315,6 +315,7 @@ class ConnectionHelper(
 
     suspend fun syncPlayers(masterPlayerId: PlayerId, slavePlayerId: PlayerId) =
         publishOneShotRequest(SyncPlayersRequest(masterPlayerId, slavePlayerId))
+
     suspend fun unsyncPlayer(playerId: PlayerId) =
         publishOneShotRequest(UnsyncPlayerRequest(playerId))
 
@@ -326,8 +327,10 @@ class ConnectionHelper(
 
     suspend fun togglePower(playerId: PlayerId) =
         publishOneShotRequest(PlayerPowerRequest(playerId, null))
+
     suspend fun setPowerState(playerId: PlayerId, on: Boolean) =
         publishOneShotRequest(PlayerPowerRequest(playerId, on))
+
     suspend fun sendButtonRequest(request: PlaybackButtonRequest) = publishOneShotRequest(request)
 
     suspend fun updatePlaybackPosition(playerId: PlayerId, positionSeconds: Int) =
@@ -635,10 +638,12 @@ class ConnectionHelper(
 
         private class SubscriptionFlowJobHolder(private val scope: CoroutineScope) {
             private var job: Job? = null
+
             fun launch(block: suspend CoroutineScope.() -> Unit) {
                 job?.cancel()
                 job = scope.launch(block = block)
             }
+
             fun cancel(cause: Throwable? = null) {
                 job?.cancel(cause?.let { CancellationException(it.message, it) })
                 job = null

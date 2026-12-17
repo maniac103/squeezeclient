@@ -60,5 +60,6 @@ class ItemActionsViewModel(val actions: JiveActions) : ViewModel() {
 
 sealed interface ItemAction {
     data class Action(val action: JiveAction) : ItemAction
+
     data class Download(val download: DownloadRequestData) : ItemAction
 }

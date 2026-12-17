@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.transformWhile
 
 sealed class ValueOrCompletion<out T> {
     data class Value<out T>(val value: T) : ValueOrCompletion<T>()
+
     data class Completion(val exception: Throwable?) : ValueOrCompletion<Nothing>()
 }
 

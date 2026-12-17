@@ -242,7 +242,9 @@ fun ActionRow(titleResId: Int, iconResId: Int, onClick: () -> Unit) = Chip(
 fun DefaultPreview() {
     val node = object : Node {
         override fun getDisplayName() = "My Phone"
+
         override fun getId() = "123456"
+
         override fun isNearby() = true
     }
     val players = listOf(

@@ -26,11 +26,17 @@ import kotlinx.coroutines.flow.asStateFlow
 class AppViewModel : ViewModel() {
     sealed class ConnectionState {
         data object Disconnected : ConnectionState()
+
         class ConnectedToDevice(val node: Node) : ConnectionState()
+
         class ConnectedToServer(val node: Node) : ConnectionState()
+
         data object NoDeviceFound : ConnectionState()
+
         class DeviceAppIncompatible(val node: Node) : ConnectionState()
+
         class ConnectionError(val node: Node) : ConnectionState()
+
         data object ServerNotReachable : ConnectionState()
     }
 

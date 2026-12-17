@@ -29,7 +29,9 @@ import kotlinx.serialization.encoding.Encoder
 object BooleanAsIntSerializer : KSerializer<Boolean> {
     override val descriptor: SerialDescriptor get() =
         PrimitiveSerialDescriptor("BooleanAsInt", PrimitiveKind.INT)
+
     override fun deserialize(decoder: Decoder) = decoder.decodeInt() != 0
+
     override fun serialize(encoder: Encoder, value: Boolean) {
         encoder.encodeInt(if (value) 1 else 0)
     }
@@ -38,12 +40,14 @@ object BooleanAsIntSerializer : KSerializer<Boolean> {
 object TimestampAsInstantSerializer : KSerializer<Instant> {
     override val descriptor: SerialDescriptor get() =
         PrimitiveSerialDescriptor("TimestampAsInstant", PrimitiveKind.DOUBLE)
+
     override fun deserialize(decoder: Decoder): Instant {
         val epochSecondsDouble = decoder.decodeDouble()
         val epochSecondsLong = epochSecondsDouble.toLong()
         val remainderNanoSeconds = ((epochSecondsDouble - epochSecondsLong) * 1000000000.0).toLong()
         return Instant.fromEpochSeconds(epochSecondsLong, remainderNanoSeconds)
     }
+
     override fun serialize(encoder: Encoder, value: Instant) {
         val seconds = value.epochSeconds.toDouble()
         val remainder = value.nanosecondsOfSecond.toDouble() / 1000000000.0
@@ -54,7 +58,9 @@ object TimestampAsInstantSerializer : KSerializer<Instant> {
 object PlayerIdSerializer : KSerializer<PlayerId> {
     override val descriptor: SerialDescriptor get() =
         PrimitiveSerialDescriptor("PlayerId", PrimitiveKind.STRING)
+
     override fun deserialize(decoder: Decoder) = PlayerId(decoder.decodeString())
+
     override fun serialize(encoder: Encoder, value: PlayerId) {
         encoder.encodeString(value.id)
     }
@@ -63,8 +69,10 @@ object PlayerIdSerializer : KSerializer<PlayerId> {
 object PlayerIdListAsStringSerializer : KSerializer<List<PlayerId>> {
     override val descriptor: SerialDescriptor get() =
         PrimitiveSerialDescriptor("PlayerIdList", PrimitiveKind.STRING)
+
     override fun deserialize(decoder: Decoder) =
         decoder.decodeString().split(',').map { PlayerId(it) }
+
     override fun serialize(encoder: Encoder, value: List<PlayerId>) {
         encoder.encodeString(value.joinToString(",") { it.id })
     }
@@ -73,7 +81,9 @@ object PlayerIdListAsStringSerializer : KSerializer<List<PlayerId>> {
 object ChannelIdSerializer : KSerializer<CometdClient.ChannelId> {
     override val descriptor: SerialDescriptor get() =
         PrimitiveSerialDescriptor("PlayerId", PrimitiveKind.STRING)
+
     override fun deserialize(decoder: Decoder) = CometdClient.ChannelId(decoder.decodeString())
+
     override fun serialize(encoder: Encoder, value: CometdClient.ChannelId) {
         encoder.encodeString(value.channel)
     }

@@ -200,7 +200,9 @@ class Preferences(appContext: Application) {
 
     interface Preference<T> {
         val value: T
+
         fun asFlow(): Flow<T>
+
         suspend fun update(newValue: T)
     }
 

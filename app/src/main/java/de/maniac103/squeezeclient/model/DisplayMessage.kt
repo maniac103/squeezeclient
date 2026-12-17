@@ -36,8 +36,7 @@ data class DisplayMessage(
     @SerialName("text")
     val internalText: List<String?>,
     @SerialName("icon-id")
-    // may be string or number
-    private val internalIconId: JsonPrimitive? = null,
+    private val internalIconId: JsonPrimitive? = null, // may be string or number
     override val icon: String? = null,
     // style = add, repeat, shuffle
     val style: String? = null

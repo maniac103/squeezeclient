@@ -36,8 +36,11 @@ class LibrarySearchRequest(playerId: PlayerId, searchTerm: String, mode: Mode, p
     @Serializable
     sealed class Mode(val cmd: String) : Parcelable {
         class Artist : Mode("artists")
+
         class Tracks : Mode("tracks")
+
         class Albums : Mode("albums")
+
         class Genres : Mode("genres")
     }
 }

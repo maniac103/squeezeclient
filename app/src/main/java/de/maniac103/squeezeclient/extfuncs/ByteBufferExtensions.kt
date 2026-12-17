@@ -24,6 +24,7 @@ fun ByteBuffer.readArray(len: Int) = ByteArray(len).apply {
 }
 
 fun ByteBuffer.readRemainderAsArray() = readArray(remaining())
+
 fun ByteBuffer.readString(len: Int) = String(readArray(len))
 
 fun ByteBuffer.skip(count: Int) {

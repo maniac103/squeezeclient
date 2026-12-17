@@ -443,7 +443,9 @@ class LocalPlaybackService :
 
     sealed class SlimprotoState {
         data object Disconnected : SlimprotoState()
+
         data object Stopped : SlimprotoState()
+
         data class PlayingOrPaused(val title: CharSequence?, val paused: Boolean) : SlimprotoState()
     }
 

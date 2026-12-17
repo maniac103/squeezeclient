@@ -285,7 +285,9 @@ fun WidgetPreview() {
         entry { position ->
             val enumPref = object : Preferences.Preference<Preferences.LocalPlayerVolumeMode> {
                 override val value = Preferences.LocalPlayerVolumeMode.PlayerOnly
+
                 override fun asFlow() = flowOf(Preferences.LocalPlayerVolumeMode.PlayerOnly)
+
                 override suspend fun update(newValue: Preferences.LocalPlayerVolumeMode) {}
             }
             ListPreference(
@@ -300,7 +302,9 @@ fun WidgetPreview() {
         entry { position ->
             val intPref = object : Preferences.Preference<Int> {
                 override val value = 3
+
                 override fun asFlow() = flowOf(3)
+
                 override suspend fun update(newValue: Int) {}
             }
             SliderPreference(
@@ -318,7 +322,9 @@ fun WidgetPreview() {
         entry { position ->
             val booleanPref = object : Preferences.Preference<Boolean> {
                 override val value = true
+
                 override fun asFlow() = flowOf(true)
+
                 override suspend fun update(newValue: Boolean) {}
             }
             SwitchPreference(

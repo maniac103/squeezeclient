@@ -114,5 +114,6 @@ class PlaylistViewModel(
     }
 
     data class UiState(val currentPosition: Int, val pendingMove: PendingMove?)
+
     data class PendingMove(val from: Int, val to: Int)
 }

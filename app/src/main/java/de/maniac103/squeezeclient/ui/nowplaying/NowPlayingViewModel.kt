@@ -132,7 +132,9 @@ class NowPlayingViewModel(private val connectionHelper: ConnectionHelper, val pl
 
 sealed interface NowPlayingContextMenuState {
     object Idle : NowPlayingContextMenuState
+
     object Loading : NowPlayingContextMenuState
+
     data class Show(val items: List<SlimBrowseItem>, val parentItem: SlimBrowseItem) :
         NowPlayingContextMenuState
 }

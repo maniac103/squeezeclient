@@ -345,17 +345,22 @@ class CometdClient(
 
     object Channels {
         fun oneShotRequest() = "/slim/request"
+
         fun oneShotRequestResponse(clientId: String, messageId: String) =
             "/$clientId/slim/request/$messageId"
 
         fun subscribe() = "/slim/subscribe"
+
         fun unsubscribe() = "/slim/unsubscribe"
 
         fun serverStatus(clientId: String) = "/$clientId/slim/serverstatus"
+
         fun playerStatus(clientId: String, playerId: PlayerId?) =
             "/$clientId/slim/playerstatus/${playerId?.channelId ?: "*"}"
+
         fun displayStatus(clientId: String, playerId: PlayerId?) =
             "/$clientId/slim/displaystatus/${playerId?.channelId ?: "*"}"
+
         fun menuStatus(clientId: String, playerId: PlayerId?) =
             "/$clientId/slim/menustatus/${playerId?.channelId ?: "*"}"
     }

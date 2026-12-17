@@ -36,6 +36,7 @@ import kotlin.math.sign
 
 sealed interface DropTarget {
     data class Player(val id: PlayerId) : DropTarget
+
     data object Unsync : DropTarget
 }
 

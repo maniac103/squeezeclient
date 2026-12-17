@@ -63,7 +63,9 @@ internal class RefreshTracker {
     fun markStale(keys: Collection<NavKey>) {
         stale.addAll(keys)
     }
+
     fun isStale(key: NavKey) = key in stale
+
     fun consume(key: NavKey) = stale.remove(key)
 }
 

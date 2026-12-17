@@ -41,7 +41,9 @@ import kotlinx.coroutines.launch
 
 sealed class PlayerManagementUiState {
     data object Disconnected : PlayerManagementUiState()
+
     data object Loading : PlayerManagementUiState()
+
     data class Ready(
         val players: List<PlayerData>,
         val slavesByMaster: Map<PlayerId, List<PlayerId>>

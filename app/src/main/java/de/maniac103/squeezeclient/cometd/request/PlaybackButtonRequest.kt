@@ -22,7 +22,10 @@ import de.maniac103.squeezeclient.model.PlayerId
 sealed class PlaybackButtonRequest(playerId: PlayerId, type: String) :
     NonPagedPlayerRequest(playerId, "button", type) {
     class PreviousTrack(playerId: PlayerId) : PlaybackButtonRequest(playerId, "jump_rew")
+
     class NextTrack(playerId: PlayerId) : PlaybackButtonRequest(playerId, "jump_fwd")
+
     class ToggleShuffle(playerId: PlayerId) : PlaybackButtonRequest(playerId, "shuffle")
+
     class ToggleRepeat(playerId: PlayerId) : PlaybackButtonRequest(playerId, "repeat")
 }

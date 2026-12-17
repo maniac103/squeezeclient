@@ -62,6 +62,7 @@ class SlimprotoSocket(preferences: Preferences) {
     )
 
     suspend fun connect() = connectInternal(false)
+
     suspend fun reconnect() = connectInternal(true)
 
     private suspend fun connectInternal(reconnect: Boolean): Boolean {
@@ -100,12 +101,14 @@ class SlimprotoSocket(preferences: Preferences) {
 
     sealed class CommandPacket {
         data class AudioEnable(val spdifEnable: Boolean, val dacEnable: Boolean) : CommandPacket()
+
         data class AudioGain(
             val digitalVolume: Boolean,
             val preamp: UByte,
             val left: Float,
             val right: Float
         ) : CommandPacket()
+
         data object Continue : CommandPacket()
 
         data class StreamStart(
@@ -117,14 +120,21 @@ class SlimprotoSocket(preferences: Preferences) {
             val mimeType: String?,
             val replayGain: Float
         ) : CommandPacket()
+
         data class StreamPause(val pauseInterval: Duration?) : CommandPacket()
+
         data class StreamUnpause(val unpauseTimestamp: Duration) : CommandPacket()
+
         data object StreamStop : CommandPacket()
+
         data class StreamStatus(val timestamp: Int) : CommandPacket()
+
         data object StreamFlush : CommandPacket()
+
         data class StreamSkipAhead(val skipOverInterval: Duration) : CommandPacket()
 
         data class TriggerGetSetting(val type: SettingType) : CommandPacket()
+
         class SetSetting(val type: SettingType, val data: ByteArray) : CommandPacket() {
             override fun toString() = "${javaClass.name}(type=$type, data=${data.toHexString()})"
         }
@@ -199,6 +209,7 @@ class SlimprotoSocket(preferences: Preferences) {
             '3' -> Pair(true, true)
             else -> throw IllegalArgumentException("Unexpected STRM auto-start value $t")
         }
+
         @Suppress("ktlint:standard:blank-line-between-when-conditions")
         val mimeType = when (val t = buffer.get().toInt().toChar()) {
             'm' -> "audio/mpeg" // MP3
@@ -368,15 +379,25 @@ class SlimprotoSocket(preferences: Preferences) {
 
     sealed class StatusType(val type: String) {
         data object AudioFlushed : StatusType("STMf")
+
         data object AudioUnderrun : StatusType("STMu")
+
         data object BufferReady : StatusType("STMl")
+
         data object Connecting : StatusType("STMc")
+
         data object DecoderUnderrun : StatusType("STMd")
+
         data object OutputUnderrun : StatusType("STMo")
+
         data object StreamingFailed : StatusType("STMn")
+
         data object StreamingPaused : StatusType("STMp")
+
         data object StreamingResumed : StatusType("STMr")
+
         data class Timer(val timestamp: Int) : StatusType("STMt")
+
         data object TrackStarted : StatusType("STMs")
     }
 

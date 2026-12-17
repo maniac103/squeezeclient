@@ -48,6 +48,7 @@ import kotlinx.coroutines.Job
 
 internal sealed interface InputError {
     data class TooShort(val minLength: Int) : InputError
+
     data class InvalidCharacters(val allowedChars: String) : InputError
 }
 

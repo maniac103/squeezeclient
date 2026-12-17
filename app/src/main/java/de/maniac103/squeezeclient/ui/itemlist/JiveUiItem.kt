@@ -25,14 +25,19 @@ import de.maniac103.squeezeclient.model.SlimBrowseItem
 
 sealed interface JiveUiItemTrailingWidget {
     data class Choice(val label: String) : JiveUiItemTrailingWidget
+
     data class Checkbox(val checked: Boolean) : JiveUiItemTrailingWidget
+
     data class Radio(val checked: Boolean) : JiveUiItemTrailingWidget
+
     data object ContextMenu : JiveUiItemTrailingWidget
 }
 
 sealed interface JiveUiItemIcon {
     data object Spacer : JiveUiItemIcon
+
     data class Icon(val iconResId: Int) : JiveUiItemIcon
+
     data class Artwork(val artwork: ArtworkItem) : JiveUiItemIcon
 }
 
@@ -89,6 +94,7 @@ private val JIVE_HOME_ICON_MAPPING = mapOf(
 
 private interface SlimBrowseIconMatcher {
     val iconResId: Int
+
     fun matches(url: String): Boolean
 }
 

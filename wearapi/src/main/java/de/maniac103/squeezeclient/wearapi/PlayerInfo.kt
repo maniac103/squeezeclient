@@ -24,6 +24,7 @@ data class PlayerInfo(
         Paused,
         Playing
     }
+
     fun toDataMap() = DataMap().apply {
         putString("name", name)
         putString("id", playerId)

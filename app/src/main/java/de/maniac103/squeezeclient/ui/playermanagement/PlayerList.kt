@@ -23,7 +23,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,6 +59,7 @@ import de.maniac103.squeezeclient.R
 import de.maniac103.squeezeclient.model.PlayerId
 import de.maniac103.squeezeclient.model.PlayerStatus
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.nanoseconds
 
 @Composable
 internal fun PlayerList(
@@ -86,13 +86,15 @@ internal fun PlayerList(
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
-            val dt = (now - last) / 1_000_000_000f
+            val frameTime = (now - last).nanoseconds
             last = now
-            val velocity = dragState.autoScrollVelocity(listState, maxScrollSpeed)
-            if (velocity != 0F) {
-                listState.scrollBy(velocity * dt)
-            }
-            dragState.updateHover(currentPlayers.value, listState)
+
+            dragState.handleAutoScroll(
+                listState = listState,
+                frameTime = frameTime,
+                maxSpeed = maxScrollSpeed,
+                players = currentPlayers.value
+            )
         }
     }
 

@@ -17,6 +17,7 @@
 
 package de.maniac103.squeezeclient.ui.playermanagement
 
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -28,6 +29,8 @@ import androidx.compose.ui.platform.LocalDensity
 import de.maniac103.squeezeclient.model.PlayerId
 import kotlin.math.abs
 import kotlin.math.sign
+import kotlin.time.Duration
+import kotlin.time.DurationUnit
 
 sealed interface DropTarget {
     data class Player(val id: PlayerId) : DropTarget
@@ -78,7 +81,7 @@ class PlayerDragState {
         updateHover(players, listState)
     }
 
-    fun updateHover(players: List<PlayerData>, listState: LazyListState) {
+    private fun updateHover(players: List<PlayerData>, listState: LazyListState) {
         val id = draggedPlayerId ?: return
         val visible = listState.layoutInfo.visibleItemsInfo.associateBy { it.key }
         val draggedItemCenterY = previewTop + draggedItemHeight / 2f
@@ -98,23 +101,6 @@ class PlayerDragState {
             ?: DropTarget.Unsync.takeIf { draggedIsSlave && isHovered(UNSYNC_TARGET_LIST_KEY) }
     }
 
-    fun autoScrollVelocity(listState: LazyListState, maxSpeed: Float): Float {
-        if (draggedPlayerId == null) {
-            return 0F
-        }
-        val info = listState.layoutInfo
-        val areaTop = info.beforeContentPadding.toFloat()
-        val areaBottom = (info.viewportSize.height - info.afterContentPadding).toFloat()
-        val bottom = previewTop + draggedItemHeight
-        val overshoot = when {
-            previewTop < areaTop -> previewTop - areaTop
-            bottom > areaBottom -> bottom - areaBottom
-            else -> return 0F
-        }
-        val ratio = (abs(overshoot) / draggedItemHeight).coerceIn(0.15f, 1f)
-        return sign(overshoot) * maxSpeed * ratio
-    }
-
     fun end(): Pair<PlayerId, DropTarget>? {
         val id = draggedPlayerId
         val target = hovered
@@ -131,5 +117,32 @@ class PlayerDragState {
         draggedIsSlave = false
         hovered = null
         dragOffsetY = 0F
+    }
+
+    suspend fun handleAutoScroll(
+        listState: LazyListState,
+        frameTime: Duration,
+        maxSpeed: Float,
+        players: List<PlayerData>
+    ) {
+        if (draggedPlayerId == null) {
+            return
+        }
+
+        val info = listState.layoutInfo
+        val areaTop = info.beforeContentPadding.toFloat()
+        val areaBottom = (info.viewportSize.height - info.afterContentPadding).toFloat()
+        val bottom = previewTop + draggedItemHeight
+        val overshoot = when {
+            previewTop < areaTop -> previewTop - areaTop
+            bottom > areaBottom -> bottom - areaBottom
+            else -> return
+        }
+        val ratio = (abs(overshoot) / draggedItemHeight).coerceIn(0.15f, 1f)
+        val velocity = sign(overshoot) * maxSpeed * ratio
+        val dt = frameTime.toDouble(DurationUnit.SECONDS).toFloat()
+
+        listState.scrollBy(velocity * dt)
+        updateHover(players, listState)
     }
 }

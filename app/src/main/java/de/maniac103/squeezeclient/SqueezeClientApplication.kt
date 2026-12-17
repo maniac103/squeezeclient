@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
@@ -55,16 +56,14 @@ class SqueezeClientApplication : Application() {
             }
         }
         applicationScope.launch {
-            var isInitialValue = true
-            preferences.localPlayerEnabled.asFlow().collect {
-                if (!isInitialValue) {
+            preferences.localPlayerEnabled.asFlow()
+                .drop(1) // Skip the initial value, only handle later updates
+                .collect {
                     LocalPlaybackService.triggerStartOrStop(
                         context = this@SqueezeClientApplication,
                         source = LocalPlaybackService.StartSource.PreferenceChange
                     )
                 }
-                isInitialValue = false
-            }
         }
 
         applicationScope.launch {

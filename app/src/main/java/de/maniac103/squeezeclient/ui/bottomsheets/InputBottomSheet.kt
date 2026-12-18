@@ -144,8 +144,7 @@ fun InputBottomSheetContent(
                     )
                 }
             },
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth()
         )
 
         FilledTonalButton(

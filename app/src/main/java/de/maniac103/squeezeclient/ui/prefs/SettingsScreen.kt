@@ -71,8 +71,7 @@ fun SettingsScreen(
         ) {
             LazyColumn(
                 contentPadding = innerPadding,
-                modifier = Modifier
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
             ) {
                 item {
                     DisplaySettingsGroup(preferences)

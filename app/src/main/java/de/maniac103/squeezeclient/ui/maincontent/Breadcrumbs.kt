@@ -108,9 +108,7 @@ fun Breadcrumbs(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(percent = 50))
-                                .clickable(
-                                    onClick = { onGoBack(items.size - index - 1) }
-                                )
+                                .clickable { onGoBack(items.size - index - 1) }
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             item.icon?.toUiIcon()?.let { icon ->

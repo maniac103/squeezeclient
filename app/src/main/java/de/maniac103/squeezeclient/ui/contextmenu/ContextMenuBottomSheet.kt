@@ -137,8 +137,7 @@ fun ContextMenuBottomSheetContent(
                                 title = item.title,
                                 busy = item == busyItem,
                                 selectable = selectable,
-                                modifier = Modifier
-                                    .clickable(onClick = { onItemSelected(item) })
+                                modifier = Modifier.clickable { onItemSelected(item) }
                             )
                         }
                     }

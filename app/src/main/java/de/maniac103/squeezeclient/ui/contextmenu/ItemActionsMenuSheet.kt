@@ -55,8 +55,7 @@ fun ItemActionsMenuSheetContent(
     LazyColumn {
         stickyHeader {
             Row(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 16.dp)
             ) {
                 if (artwork?.isValidIcon == true) {
                     ArtworkImage(
@@ -69,8 +68,7 @@ fun ItemActionsMenuSheetContent(
                     )
                 }
                 Column(
-                    modifier = Modifier
-                        .align(Alignment.CenterVertically)
+                    modifier = Modifier.align(Alignment.CenterVertically)
                 ) {
                     Text(
                         text = title,

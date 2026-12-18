@@ -182,8 +182,7 @@ fun SearchBox(
                             items(categories) { category ->
                                 SearchResultCountRow(
                                     category = category,
-                                    modifier = Modifier
-                                        .clickable(onClick = { onCategoryClick(category) })
+                                    modifier = Modifier.clickable { onCategoryClick(category) }
                                 )
                             }
                         }
@@ -204,9 +203,7 @@ fun SearchResultCountRow(category: SearchViewModel.Category, modifier: Modifier 
             if (category.busy) {
                 TinyCircularWavyProgressIndicator()
             } else {
-                Text(
-                    text = category.resultCount.toString()
-                )
+                Text(text = category.resultCount.toString())
             }
         },
         modifier = modifier

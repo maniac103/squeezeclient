@@ -90,12 +90,8 @@ fun SlimBrowseItemListOrGrid(
                                 item = entry.uiItem,
                                 serverConfig = serverConfig,
                                 busy = entry.source == busyItem,
-                                modifier = Modifier.clickable(
-                                    onClick = { onItemSelected(entry.source) }
-                                ),
-                                onContextMenuSelected = {
-                                    onItemContextMenuSelected(entry.source)
-                                }
+                                modifier = Modifier.clickable { onItemSelected(entry.source) },
+                                onContextMenuSelected = { onItemContextMenuSelected(entry.source) }
                             )
                         }
                     }
@@ -128,9 +124,7 @@ fun SlimBrowseItemListOrGrid(
                                 showIcon = mode.showIcons,
                                 busy = entry.source == busyItem,
                                 onClick = { onItemSelected(entry.source) },
-                                onContextMenuSelected = {
-                                    onItemContextMenuSelected(entry.source)
-                                }
+                                onContextMenuSelected = { onItemContextMenuSelected(entry.source) }
                             )
                         }
                     }

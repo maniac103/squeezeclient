@@ -125,9 +125,7 @@ fun Playlist(
     LaunchedEffect(pagingItems.itemSnapshotList, uiState) {
         if (uiState.pendingMove == null) {
             items.clear()
-            items.addAll(
-                pagingItems.itemSnapshotList.items
-            )
+            items.addAll(pagingItems.itemSnapshotList.items)
         }
     }
     LaunchedEffect(uiState.currentPosition) {

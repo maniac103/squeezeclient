@@ -126,8 +126,7 @@ internal fun LandscapePhoneErrorHintContent(
         ) {
             MainIcon(
                 iconResId = iconResId,
-                modifier = Modifier
-                    .weight(1F)
+                modifier = Modifier.weight(1F)
             )
             Box(
                 modifier = Modifier.weight(1F)

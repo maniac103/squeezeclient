@@ -59,15 +59,16 @@ internal fun PlaylistItemRow(
         selected = isSelected,
         onClick = onClick,
         interactionSource = interactionSource,
-        supportingContent = {
-            subtext.takeIf { it.isNotEmpty() }?.let { Text(it) }
-        },
+        supportingContent = subtext
+            .takeIf { it.isNotEmpty() }
+            ?.let {
+                { Text(it) }
+            },
         leadingContent = {
             ArtworkImage(
                 artwork = item,
                 serverConfig = serverConfig,
-                modifier = Modifier
-                    .size(40.dp)
+                modifier = Modifier.size(40.dp)
             )
         },
         trailingContent = {
@@ -78,10 +79,11 @@ internal fun PlaylistItemRow(
                 modifier = dragHandleModifier
             )
         },
+        content = {
+            Text(item.title)
+        },
         modifier = modifier
-    ) {
-        Text(item.title)
-    }
+    )
 }
 
 @Preview

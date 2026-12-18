@@ -83,6 +83,7 @@ fun DisplayStatusIndicator(
                 val messageToShow = message
                 if (messageToShow != null) {
                     Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .clip(RoundedCornerShape(12.dp))
@@ -94,17 +95,13 @@ fun DisplayStatusIndicator(
                                 artwork = it,
                                 serverConfig = serverConfig,
                                 placeholderDrawableResId = null,
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .align(Alignment.CenterVertically)
+                                modifier = Modifier.size(32.dp)
                             )
                         }
                         Text(
                             text = messageToShow.text,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier
-                                .align(Alignment.CenterVertically)
-                                .padding(horizontal = 8.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp)
                         )
                     }
                 }

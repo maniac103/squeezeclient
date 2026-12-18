@@ -405,16 +405,18 @@ internal fun NowPlayingScreen(
                     modifier = Modifier
                         .bounds(motionState.nowPlaying, geometry.content.bounds)
                         .then(
-                            geometry.content.dragDirection?.let { direction ->
-                                Modifier.dragHandle(
-                                    orientation = direction,
-                                    progress = motionState.nowPlaying,
-                                    enabled = uiState.canExpand && motionState.playlist.isCollapsed,
-                                    canClickToClose = false,
-                                    dragDistance = geometry.content.dragDistance,
-                                    scope = scope
-                                )
-                            }
+                            geometry.content.dragDirection
+                                ?.let { direction ->
+                                    Modifier.dragHandle(
+                                        orientation = direction,
+                                        progress = motionState.nowPlaying,
+                                        enabled =
+                                            uiState.canExpand && motionState.playlist.isCollapsed,
+                                        canClickToClose = false,
+                                        dragDistance = geometry.content.dragDistance,
+                                        scope = scope
+                                    )
+                                }
                                 ?: Modifier
                         ),
                     onNavigateUp = {

@@ -1117,7 +1117,8 @@ private fun Modifier.hideAndBlockInput(): Modifier = this
         awaitPointerEventScope {
             while (true) {
                 awaitPointerEvent(PointerEventPass.Initial)
-                    .changes.forEach { it.consume() }
+                    .changes
+                    .forEach { it.consume() }
             }
         }
     }

@@ -75,12 +75,12 @@ fun JiveUiItemGridCell(
         }
 
         Row(
-            modifier = Modifier
-                .padding(top = 8.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 8.dp)
         ) {
             Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .align(Alignment.CenterVertically)
                     .weight(1F)
                     .padding(end = 4.dp)
             ) {
@@ -89,9 +89,7 @@ fun JiveUiItemGridCell(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = colors.contentColor,
-                    style = MaterialTheme.typography.bodyMediumEmphasized,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
+                    style = MaterialTheme.typography.bodyMediumEmphasized
                 )
 
                 if (!item.subText.isNullOrEmpty()) {
@@ -100,9 +98,7 @@ fun JiveUiItemGridCell(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         color = colors.supportingContentColor,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
@@ -111,11 +107,8 @@ fun JiveUiItemGridCell(
                 LocalContentColor provides colors.trailingContentColor,
                 LocalMinimumInteractiveComponentSize provides 24.dp
             ) {
-                val trailingWidgetModifier = Modifier
-                    .align(Alignment.CenterVertically)
                 DelayedAnimatedVisibility(
                     show = busy,
-                    modifier = trailingWidgetModifier,
                     content = { SmallCircularWavyProgressIndicator() },
                     contentWhenHidden = item.trailingWidget?.let {
                         {

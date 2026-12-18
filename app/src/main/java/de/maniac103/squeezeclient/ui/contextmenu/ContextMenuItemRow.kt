@@ -40,24 +40,21 @@ fun ContextMenuItemRow(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.defaultMinSize(minHeight = 48.dp)
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier
                 .alpha(if (selectable) 1F else 0.38F)
-                .align(Alignment.CenterVertically)
                 .weight(1F)
                 .padding(horizontal = 16.dp)
         )
         DelayedAnimatedVisibility(
             show = busy,
             content = { SmallCircularWavyProgressIndicator() },
-            modifier = Modifier
-                .padding(end = 16.dp)
-                .align(Alignment.CenterVertically)
+            modifier = Modifier.padding(end = 16.dp)
         )
     }
 }
@@ -66,8 +63,8 @@ fun ContextMenuItemRow(
 @Composable
 fun ContextMenuItemRowPreview() {
     Column {
-        ContextMenuItemRow("Item title", false, true)
-        ContextMenuItemRow("Not selectable", false, false)
-        ContextMenuItemRow("Busy item", true, true)
+        ContextMenuItemRow("Item title", busy = false, selectable = true)
+        ContextMenuItemRow("Not selectable", busy = false, selectable = false)
+        ContextMenuItemRow("Busy item", busy = true, selectable = true)
     }
 }

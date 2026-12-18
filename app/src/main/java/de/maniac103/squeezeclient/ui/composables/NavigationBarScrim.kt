@@ -45,7 +45,7 @@ fun NavigationBarScrim(color: Color, insets: PaddingValues) {
             modifier = Modifier.fillMaxSize()
         ) {
             Box(
-                Modifier
+                modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .windowInsetsBottomHeight(WindowInsets.tappableElement)
@@ -59,7 +59,7 @@ fun NavigationBarScrim(color: Color, insets: PaddingValues) {
             modifier = Modifier.fillMaxSize()
         ) {
             Box(
-                Modifier
+                modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
                     .windowInsetsEndWidth(WindowInsets.tappableElement)

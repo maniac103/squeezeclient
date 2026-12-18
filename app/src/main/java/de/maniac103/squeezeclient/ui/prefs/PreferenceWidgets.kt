@@ -53,9 +53,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.maniac103.squeezeclient.Preferences
 import de.maniac103.squeezeclient.R
+import de.maniac103.squeezeclient.collectAsStateWithLifecycle
 import de.maniac103.squeezeclient.ui.composables.RadioButtonTextRow
 import kotlin.enums.enumEntries
 import kotlinx.coroutines.flow.flowOf
@@ -73,7 +73,7 @@ class PreferenceGroupScope {
 
 @Composable
 fun PreferenceGroup(title: String, content: PreferenceGroupScope.() -> Unit) = Column(
-    verticalArrangement = Arrangement.spacedBy(2.dp),
+    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     modifier = Modifier.padding(horizontal = 8.dp)
 ) {
     val scope = PreferenceGroupScope().apply(content)
@@ -130,7 +130,7 @@ fun SwitchPreference(
     onInterceptValueChange: suspend (Boolean) -> Boolean = { true },
     preference: Preferences.Preference<Boolean>
 ) {
-    val checked by preference.asFlow().collectAsStateWithLifecycle(preference.value)
+    val checked by preference.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     val handleUpdate = { newValue: Boolean ->
@@ -181,7 +181,7 @@ inline fun <reified T : Enum<T>> ListPreference(
     crossinline summaryProvider: @Composable (T) -> String?,
     preference: Preferences.Preference<T>
 ) {
-    val value by preference.asFlow().collectAsStateWithLifecycle(preference.value)
+    val value by preference.collectAsStateWithLifecycle()
     var selectionShown by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -237,7 +237,7 @@ fun SliderPreference(
 ) = Preference(
     position = position
 ) {
-    val value by preference.asFlow().collectAsStateWithLifecycle(preference.value)
+    val value by preference.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     Column {

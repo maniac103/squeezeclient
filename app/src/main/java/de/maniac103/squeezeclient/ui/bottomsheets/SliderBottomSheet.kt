@@ -74,8 +74,7 @@ fun SliderBottomSheetContent(
                     interactionSource = interactionSource,
                     label = {
                         PlainTooltip(
-                            modifier = Modifier
-                                .wrapContentSize()
+                            modifier = Modifier.wrapContentSize()
                         ) {
                             Text(text = sliderState.value.roundToInt().toString())
                         }
@@ -84,8 +83,7 @@ fun SliderBottomSheetContent(
                     SliderDefaults.Thumb(interactionSource)
                 }
             },
-            modifier = Modifier
-                .padding(16.dp)
+            modifier = Modifier.padding(16.dp)
         )
     }
 }

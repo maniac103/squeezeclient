@@ -64,7 +64,6 @@ fun InputTimePicker(
             TextButton(
                 enabled = state.isInputValid,
                 onClick = {
-                    state.isHourInputValid
                     val seconds = state.hour * 3600 + state.minute * 60
                     val action = input.action.withInputValue(seconds.toString())
                     onInputSubmitted(action).let { job ->

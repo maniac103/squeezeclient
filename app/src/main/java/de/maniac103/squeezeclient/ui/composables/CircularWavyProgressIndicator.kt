@@ -34,8 +34,7 @@ fun TinyCircularWavyProgressIndicator(modifier: Modifier = Modifier) {
         trackStroke = createStroke(2.dp),
         wavelength = 6.dp,
         gapSize = 3.dp,
-        modifier = modifier
-            .size(16.dp)
+        modifier = modifier.size(16.dp)
     )
 }
 
@@ -46,8 +45,7 @@ fun SmallCircularWavyProgressIndicator(modifier: Modifier = Modifier) {
         trackStroke = createStroke(3.dp),
         wavelength = 8.dp,
         gapSize = 4.dp,
-        modifier = modifier
-            .size(24.dp)
+        modifier = modifier.size(24.dp)
     )
 }
 
@@ -57,8 +55,7 @@ fun HugeCircularWavyProgressIndicator(modifier: Modifier = Modifier) {
         wavelength = 32.dp,
         amplitude = 0.6F,
         gapSize = 16.dp,
-        modifier = modifier
-            .size(192.dp)
+        modifier = modifier.size(192.dp)
     )
 }
 

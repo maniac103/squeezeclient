@@ -68,8 +68,7 @@ fun GalleryGrid(
         GalleryGridItem(
             imageRequest = imageRequest,
             caption = item.caption,
-            modifier = Modifier
-                .clickable(onClick = { onItemSelected(item) })
+            modifier = Modifier.clickable { onItemSelected(item) }
         )
     }
 }
@@ -80,8 +79,7 @@ private fun GalleryGridItem(
     caption: String,
     modifier: Modifier = Modifier
 ) = Column(
-    modifier = modifier
-        .padding(8.dp)
+    modifier = modifier.padding(8.dp)
 ) {
     SubcomposeAsyncImage(
         model = imageRequest,
@@ -98,7 +96,6 @@ private fun GalleryGridItem(
     Text(
         text = caption,
         textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
     )
 }

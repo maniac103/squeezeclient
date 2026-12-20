@@ -65,11 +65,14 @@ val globalModule = module {
     }
 
     single {
+        val prefs = get<Preferences>()
         ConnectionHelper(
             appContext = androidApplication(),
-            preferences = get<Preferences>(),
+            serverConfigGetter = { prefs.serverConfig.value },
+            fadeInDurationGetter = { prefs.fadeInDuration.value },
             json = get<Json>(),
-            httpClient = get<OkHttpClient>()
+            httpClient = get<OkHttpClient>(),
+            enableDebugLogging = BuildConfig.DEBUG
         )
     }
 

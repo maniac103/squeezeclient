@@ -134,18 +134,21 @@ class MainContentViewModel(
         parentItem: SlimBrowseItem,
         handleDownload: (DownloadRequestData) -> Unit
     ): Job? {
-        val actions = item.actions
+        val downloadData = item.actions.downloadData
+        val goAction = item.actions.goAction
+        val doAction = item.actions.doAction
+
         return when {
-            actions.downloadData != null && item.tag == "download" -> {
-                handleDownload(actions.downloadData)
+            downloadData != null && item.tag == "download" -> {
+                handleDownload(downloadData)
                 null
             }
 
-            actions.goAction != null ->
-                handleSlimBrowseDoOrGoAction(actions.goAction, true, item, parentItem, null)
+            goAction != null ->
+                handleSlimBrowseDoOrGoAction(goAction, true, item, parentItem, null)
 
-            actions.doAction != null ->
-                handleSlimBrowseDoOrGoAction(actions.doAction, false, item, parentItem, null)
+            doAction != null ->
+                handleSlimBrowseDoOrGoAction(doAction, false, item, parentItem, null)
 
             else -> null
         }
@@ -153,29 +156,34 @@ class MainContentViewModel(
 
     fun onHomeItemSelected(item: JiveHomeMenuItem, windowStyle: WindowStyle?) =
         viewModelScope.launch {
-            when {
-                item.actions?.input != null -> {
-                    val route = when (item.actions.input.type) {
-                        JiveActions.Input.Type.Time ->
-                            MainContentNavigation.HomeMenuTimePicker(item, item.actions.input)
+            val input = item.actions?.input
+            val choices = item.actions?.choices
+            val goAction = item.actions?.goAction
+            val doAction = item.actions?.doAction
 
-                        else -> MainContentNavigation.HomeMenuInput(item, item.actions.input)
+            when {
+                input != null -> {
+                    val route = when (input.type) {
+                        JiveActions.Input.Type.Time ->
+                            MainContentNavigation.HomeMenuTimePicker(item, input)
+
+                        else -> MainContentNavigation.HomeMenuInput(item, input)
                     }
                     navigationFlowInternal.emit(route)
                 }
 
-                item.actions?.choices != null -> {
+                choices != null -> {
                     navigationFlowInternal.emit(
-                        MainContentNavigation.HomeMenuChoices(item, item.actions.choices)
+                        MainContentNavigation.HomeMenuChoices(item, choices)
                     )
                 }
 
-                item.actions?.goAction != null -> {
-                    handleHomeDoOrGoAction(item.actions.goAction, true, item, windowStyle)
+                goAction != null -> {
+                    handleHomeDoOrGoAction(goAction, true, item, windowStyle)
                 }
 
-                item.actions?.doAction != null -> {
-                    handleHomeDoOrGoAction(item.actions.doAction, false, item, windowStyle)
+                doAction != null -> {
+                    handleHomeDoOrGoAction(doAction, false, item, windowStyle)
                 }
 
                 else -> {
@@ -204,77 +212,86 @@ class MainContentViewModel(
         item: SlimBrowseItem,
         subItemFetchAction: JiveAction?,
         windowStyle: WindowStyle?
-    ) = when {
-        item.actions.input != null -> viewModelScope.launch {
-            val route = when (item.actions.input.type) {
-                JiveActions.Input.Type.Time ->
-                    MainContentNavigation.SlimBrowseTimePicker(item, item.actions.input)
+    ): Job? {
+        val input = item.actions.input
+        val choices = item.actions.choices
+        val checkbox = item.actions.checkbox
+        val radio = item.actions.radio
+        val goAction = item.actions.goAction
+        val doAction = item.actions.doAction
+        val webLink = item.webLink
 
-                else -> MainContentNavigation.SlimBrowseInput(item, item.actions.input)
+        return when {
+            input != null -> viewModelScope.launch {
+                val route = when (input.type) {
+                    JiveActions.Input.Type.Time ->
+                        MainContentNavigation.SlimBrowseTimePicker(item, input)
+
+                    else -> MainContentNavigation.SlimBrowseInput(item, input)
+                }
+                navigationFlowInternal.emit(route)
             }
-            navigationFlowInternal.emit(route)
-        }
 
-        item.actions.choices != null -> viewModelScope.launch {
-            navigationFlowInternal.emit(
-                MainContentNavigation.SlimBrowseChoices(item, item.actions.choices)
-            )
-        }
-
-        item.actions.checkbox != null -> {
-            val action = if (item.actions.checkbox.state) {
-                item.actions.checkbox.offAction
-            } else {
-                item.actions.checkbox.onAction
-            }
-            handleSlimBrowseDoOrGoAction(action, false, item, null, null)
-        }
-
-        item.actions.radio != null -> {
-            handleSlimBrowseDoOrGoAction(item.actions.radio.action, false, item, null, null)
-        }
-
-        item.webLink != null -> viewModelScope.launch {
-            navigationFlowInternal.emit(
-                MainContentNavigation.WebLink(item.title, item.webLink)
-            )
-        }
-
-        item.subItems != null -> subItemFetchAction?.let { fetchAction ->
-            viewModelScope.launch {
+            choices != null -> viewModelScope.launch {
                 navigationFlowInternal.emit(
-                    MainContentNavigation.SlimBrowseSubItemPage(
-                        item.title,
-                        fetchAction,
-                        item.listPosition,
-                        windowStyle
-                    )
+                    MainContentNavigation.SlimBrowseChoices(item, choices)
                 )
             }
-        }
 
-        item.actions.goAction != null -> {
-            handleSlimBrowseDoOrGoAction(item.actions.goAction, true, item, null, windowStyle)
-        }
+            checkbox != null -> {
+                val action = if (checkbox.state) checkbox.offAction else checkbox.onAction
+                handleSlimBrowseDoOrGoAction(action, false, item, null, null)
+            }
 
-        item.actions.doAction != null -> {
-            handleSlimBrowseDoOrGoAction(item.actions.doAction, false, item, null, windowStyle)
-        }
+            radio != null -> {
+                handleSlimBrowseDoOrGoAction(radio.action, false, item, null, null)
+            }
 
-        else -> null
+            webLink != null -> viewModelScope.launch {
+                navigationFlowInternal.emit(
+                    MainContentNavigation.WebLink(item.title, webLink)
+                )
+            }
+
+            item.subItems != null -> subItemFetchAction?.let { fetchAction ->
+                viewModelScope.launch {
+                    navigationFlowInternal.emit(
+                        MainContentNavigation.SlimBrowseSubItemPage(
+                            item.title,
+                            fetchAction,
+                            item.listPosition,
+                            windowStyle
+                        )
+                    )
+                }
+            }
+
+            goAction != null -> {
+                handleSlimBrowseDoOrGoAction(goAction, true, item, null, windowStyle)
+            }
+
+            doAction != null -> {
+                handleSlimBrowseDoOrGoAction(doAction, false, item, null, windowStyle)
+            }
+
+            else -> null
+        }
     }
 
-    fun onSlimBrowseContextMenu(item: SlimBrowseItem) = when {
-        item.actions.moreAction != null -> viewModelScope.launch {
-            val itemList = loadContextMenuItems(item.actions.moreAction, item.actions)
-            navigationFlowInternal.emit(MainContentNavigation.ContextMenu(item, itemList))
-        }
+    fun onSlimBrowseContextMenu(item: SlimBrowseItem): Job? {
+        val moreAction = item.actions.moreAction
+        return when {
+            moreAction != null -> viewModelScope.launch {
+                val itemList = loadContextMenuItems(moreAction, item.actions)
+                navigationFlowInternal.emit(MainContentNavigation.ContextMenu(item, itemList))
+            }
 
-        item.actions.hasContextMenu -> viewModelScope.launch {
-            navigationFlowInternal.emit(MainContentNavigation.SlimBrowseItemActions(item))
-        }
+            item.actions.hasContextMenu -> viewModelScope.launch {
+                navigationFlowInternal.emit(MainContentNavigation.SlimBrowseItemActions(item))
+            }
 
-        else -> null
+            else -> null
+        }
     }
 
     fun onSlimBrowseInputSubmitted(item: SlimBrowseItem, action: JiveAction, isGoAction: Boolean) =
@@ -487,14 +504,15 @@ class MainContentViewModel(
                 PagingParams(0, 1)
             }
             val result = connectionHelper.fetchItemsForAction(playerId, action, page, false)
-            val firstItem = result.items.getOrNull(0)
+            val firstItemSlider = result.items.getOrNull(0)?.actions?.slider
+            val textArea = result.window?.textArea
             val newRoute = when {
-                result.totalCount == 1 && firstItem?.actions?.slider != null -> {
-                    MainContentNavigation.SliderInput(title, firstItem.actions.slider)
+                result.totalCount == 1 && firstItemSlider != null -> {
+                    MainContentNavigation.SliderInput(title, firstItemSlider)
                 }
 
-                result.totalCount == 0 && result.window?.textArea != null -> {
-                    MainContentNavigation.Info(result.title ?: title, result.window.textArea)
+                result.totalCount == 0 && textArea != null -> {
+                    MainContentNavigation.Info(result.title ?: title, textArea)
                 }
 
                 else -> {

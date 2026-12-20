@@ -237,7 +237,9 @@ fun PlayerStatus.toNowPlayingUiState() = NowPlayingUiState(
     playlistPosition = playlist.currentPosition,
     playlistLength = playlist.trackCount,
     playerName = playerName,
-    contextMenuData = playlist.nowPlaying?.actions?.moreAction?.let { action ->
-        NowPlayingContextMenuData(playlist.nowPlaying.asSlimbrowseItem(), action)
+    contextMenuData = playlist.nowPlaying?.let { nowPlaying ->
+        nowPlaying.actions.moreAction?.let { action ->
+            NowPlayingContextMenuData(nowPlaying.asSlimbrowseItem(), action)
+        }
     }
 )

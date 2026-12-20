@@ -183,7 +183,7 @@ dependencies {
     implementation(libs.materialkolor.material3)
     implementation(libs.materialkolor.palette)
     implementation(libs.okhttp)
-    implementation(libs.okhttp.logging.interceptor)
     implementation(libs.reorderable)
+    implementation(project(":lmsapi"))
     "gmsImplementation"(project(":wearapi"))
 }

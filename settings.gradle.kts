@@ -32,3 +32,4 @@ rootProject.name = "Squeeze Client"
 include(":app")
 include(":wear")
 include(":wearapi")
+include(":lmsapi")

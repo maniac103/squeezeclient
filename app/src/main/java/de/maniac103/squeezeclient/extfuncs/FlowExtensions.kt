@@ -28,35 +28,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.transformWhile
-
-sealed class ValueOrCompletion<out T> {
-    data class Value<out T>(val value: T) : ValueOrCompletion<T>()
-
-    data class Completion(val exception: Throwable?) : ValueOrCompletion<Nothing>()
-}
-
-fun <T> Flow<T>.materializeCompletion(): Flow<ValueOrCompletion<T>> = flow {
-    val result = runCatching {
-        collect { emit(ValueOrCompletion.Value(it)) }
-    }
-    emit(ValueOrCompletion.Completion(result.exceptionOrNull()))
-}
-
-fun <T> Flow<ValueOrCompletion<T>>.dematerializeCompletion(): Flow<T> = transformWhile { vc ->
-    when (vc) {
-        is ValueOrCompletion.Value -> {
-            emit(vc.value)
-            true
-        }
-
-        is ValueOrCompletion.Completion -> {
-            vc.exception?.let { throw it }
-            false
-        }
-    }
-}
 
 @Composable
 fun <T : Any> Flow<PagingData<T>>.collectAsLazyPagingItemsWithLifecycle(

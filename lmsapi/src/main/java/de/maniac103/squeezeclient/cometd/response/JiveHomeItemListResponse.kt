@@ -18,7 +18,7 @@
 package de.maniac103.squeezeclient.cometd.response
 
 import android.content.Context
-import de.maniac103.squeezeclient.R
+import de.maniac103.squeezeclient.lmsapi.R
 import de.maniac103.squeezeclient.model.JiveActions
 import de.maniac103.squeezeclient.model.JiveHomeMenuItem
 import de.maniac103.squeezeclient.model.JiveWindow

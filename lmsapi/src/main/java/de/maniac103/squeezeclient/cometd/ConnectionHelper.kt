@@ -19,7 +19,6 @@ package de.maniac103.squeezeclient.cometd
 
 import android.app.Application
 import android.util.Log
-import de.maniac103.squeezeclient.Preferences
 import de.maniac103.squeezeclient.cometd.request.ChangePlaybackStateRequest
 import de.maniac103.squeezeclient.cometd.request.ClearPlaylistRequest
 import de.maniac103.squeezeclient.cometd.request.ExecuteActionRequest
@@ -72,6 +71,7 @@ import de.maniac103.squeezeclient.model.LocalLibrarySearchResultCounts
 import de.maniac103.squeezeclient.model.PagingParams
 import de.maniac103.squeezeclient.model.PlayerId
 import de.maniac103.squeezeclient.model.PlayerStatus
+import de.maniac103.squeezeclient.model.ServerConfiguration
 import de.maniac103.squeezeclient.model.SlimBrowseItemList
 import de.maniac103.squeezeclient.util.SubscriptionTracker
 import de.maniac103.squeezeclient.util.tracked
@@ -116,14 +116,17 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
-import org.koin.core.component.KoinComponent
+import okhttp3.logging.HttpLoggingInterceptor
+import kotlin.time.Duration
 
 class ConnectionHelper(
     private val appContext: Application,
-    private val preferences: Preferences,
     private val json: Json,
-    private val httpClient: OkHttpClient
-) : KoinComponent {
+    private val httpClient: OkHttpClient,
+    private val serverConfigGetter: () -> ServerConfiguration?,
+    private val fadeInDurationGetter: () -> Duration,
+    private val enableDebugLogging: Boolean
+) {
     private var client: CometdClient? = null
     private val subscriptionTracker = SubscriptionTracker()
     private val stateFlow = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
@@ -140,8 +143,13 @@ class ConnectionHelper(
             // already connecting or connected
             return
         }
-        val client = preferences.serverConfig.value?.let { CometdClient(httpClient, json, it) }
-            ?: return
+
+        val serverConfig = serverConfigGetter() ?: return
+        val loggingLevel = when (enableDebugLogging) {
+            true -> HttpLoggingInterceptor.Level.BODY
+            false -> HttpLoggingInterceptor.Level.NONE
+        }
+        val client = CometdClient(httpClient, json, serverConfig, loggingLevel)
 
         Log.d(TAG, "Connecting")
 
@@ -278,7 +286,7 @@ class ConnectionHelper(
 
     suspend fun advanceToPlaylistPosition(playerId: PlayerId, position: Int) =
         publishOneShotRequest(
-            SetPlaylistPositionRequest(playerId, position, preferences.fadeInDuration.value)
+            SetPlaylistPositionRequest(playerId, position, fadeInDurationGetter())
         )
 
     suspend fun clearCurrentPlaylist(playerId: PlayerId) =
@@ -306,9 +314,9 @@ class ConnectionHelper(
             }
 
             PlayerStatus.PlayState.Playing -> if (currentState == PlayerStatus.PlayState.Paused) {
-                ChangePlaybackStateRequest.Unpause(playerId, preferences.fadeInDuration.value)
+                ChangePlaybackStateRequest.Unpause(playerId, fadeInDurationGetter())
             } else {
-                ChangePlaybackStateRequest.Play(playerId, preferences.fadeInDuration.value)
+                ChangePlaybackStateRequest.Play(playerId, fadeInDurationGetter())
             }
         } ?: return
         publishOneShotRequest(request)

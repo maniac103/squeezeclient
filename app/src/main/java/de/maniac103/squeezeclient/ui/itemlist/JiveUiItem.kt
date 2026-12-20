@@ -147,17 +147,17 @@ fun ArtworkItem.toUiIcon() = extractIconUrl()
     ?: JiveUiItemIcon.Artwork(this)
 
 fun JiveActions?.toTrailingWidget() = this?.let { actions ->
+    val checkbox = actions.checkbox
+    val radio = actions.radio
+    val choices = actions.choices
+
     when {
-        actions.checkbox != null ->
-            JiveUiItemTrailingWidget.Checkbox(actions.checkbox.state)
+        checkbox != null -> JiveUiItemTrailingWidget.Checkbox(checkbox.state)
 
-        actions.radio != null ->
-            JiveUiItemTrailingWidget.Radio(actions.radio.state)
+        radio != null -> JiveUiItemTrailingWidget.Radio(radio.state)
 
-        actions.choices != null ->
-            JiveUiItemTrailingWidget.Choice(
-                actions.choices.items[actions.choices.selectedIndex].title
-            )
+        choices != null ->
+            JiveUiItemTrailingWidget.Choice(choices.items[choices.selectedIndex].title)
 
         actions.hasContextMenu -> JiveUiItemTrailingWidget.ContextMenu
 

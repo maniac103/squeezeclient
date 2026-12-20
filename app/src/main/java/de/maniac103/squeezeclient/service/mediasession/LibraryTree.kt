@@ -450,13 +450,11 @@ class LibraryTree(
     }
 
     private fun homeMenuItem(item: JiveHomeMenuItem, hasChildren: Boolean): MediaItem {
+        val goAction = item.actions?.goAction
         val uiItem = item.toUiItem().uiItem
         val browsable = when {
             hasChildren -> true
-
-            item.actions?.goAction != null ->
-                item.nextWindow == null && item.actions.goAction.nextWindow == null
-
+            goAction != null -> item.nextWindow == null && goAction.nextWindow == null
             else -> false
         }
         val metadata = MediaMetadata.Builder()
@@ -496,9 +494,8 @@ class LibraryTree(
             insert = item.actions.insertAction
         )
 
-        val browsable = actions.goAction != null &&
-            actions.goAction.nextWindow == null &&
-            item.nextWindow == null
+        val goAction = actions.goAction
+        val browsable = goAction != null && goAction.nextWindow == null && item.nextWindow == null
         val playable = !browsable && actions.playAction != null
 
         val metadata = MediaMetadata.Builder()

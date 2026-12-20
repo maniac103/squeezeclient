@@ -18,7 +18,6 @@
 package de.maniac103.squeezeclient.cometd
 
 import android.util.Log
-import de.maniac103.squeezeclient.BuildConfig
 import de.maniac103.squeezeclient.extfuncs.ValueOrCompletion
 import de.maniac103.squeezeclient.extfuncs.dematerializeCompletion
 import de.maniac103.squeezeclient.extfuncs.materializeCompletion
@@ -63,14 +62,15 @@ import okhttp3.logging.HttpLoggingInterceptor
 class CometdClient(
     private val httpClient: OkHttpClient,
     private val json: Json,
-    private val serverConfig: ServerConfiguration
+    private val serverConfig: ServerConfiguration,
+    private val httpLoggingLevel: HttpLoggingInterceptor.Level
 ) {
     private val requestClient = httpClient.newBuilder()
         .apply {
-            if (HTTP_LOGGING_LEVEL != HttpLoggingInterceptor.Level.NONE) {
+            if (httpLoggingLevel != HttpLoggingInterceptor.Level.NONE) {
                 val logger = HttpLoggingInterceptor.Logger { message -> Log.d(TAG, message) }
                 HttpLoggingInterceptor(logger).apply {
-                    level = HTTP_LOGGING_LEVEL
+                    level = httpLoggingLevel
                     addInterceptor(this)
                 }
             }
@@ -255,11 +255,11 @@ class CometdClient(
                             // content looks like valid JSON, try to parse it
                             try {
                                 builder.toString().parseToMessageArrayOrThrow().forEach {
-                                    it.logIfNeeded(builder.length)
+                                    it.logIfNeeded(httpLoggingLevel, builder.length)
                                     send(it)
                                 }
                                 builder.clear()
-                            } catch (e: CometdException) {
+                            } catch (_: CometdException) {
                                 // JSON was incomplete
                             }
                         }
@@ -303,8 +303,8 @@ class CometdClient(
         val error: String? = null,
         val data: JsonElement? = null
     ) {
-        fun logIfNeeded(jsonLength: Int) {
-            when (HTTP_LOGGING_LEVEL) {
+        fun logIfNeeded(httpLoggingLevel: HttpLoggingInterceptor.Level, jsonLength: Int) {
+            when (httpLoggingLevel) {
                 HttpLoggingInterceptor.Level.BODY ->
                     Log.d(TAG, "Received event message ($jsonLength bytes): $this")
 
@@ -367,10 +367,5 @@ class CometdClient(
 
     companion object {
         private const val TAG = "CometdClient"
-        private val HTTP_LOGGING_LEVEL = if (BuildConfig.DEBUG) {
-            HttpLoggingInterceptor.Level.BODY
-        } else {
-            HttpLoggingInterceptor.Level.NONE
-        }
     }
 }

@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
-import androidx.compose.material3.isHourInputValid
 import androidx.compose.material3.isInputValid
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -35,7 +34,7 @@ import de.maniac103.squeezeclient.model.JiveAction
 import de.maniac103.squeezeclient.model.JiveActions
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
@@ -46,7 +45,7 @@ fun InputTimePicker(
     onClose: () -> Unit
 ) {
     val [hour, minute] = input.initialText?.toIntOrNull()?.let { (it / 3600) to ((it / 60) % 60) }
-        ?: (Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).hour to 0)
+        ?: (Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).hour to 0)
     val state = rememberTimePickerState(
         initialHour = hour,
         initialMinute = minute

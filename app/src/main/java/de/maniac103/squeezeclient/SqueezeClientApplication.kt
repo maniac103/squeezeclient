@@ -36,7 +36,7 @@ import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.core.context.startKoin
 
 class SqueezeClientApplication : Application() {
-    private val applicationScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    val applicationScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     override fun onCreate() {
         super.onCreate()
@@ -45,7 +45,7 @@ class SqueezeClientApplication : Application() {
             androidLogger()
             androidContext(this@SqueezeClientApplication)
             workManagerFactory()
-            modules(globalModule, viewModelModule)
+            modules(globalModule, flavorModule, viewModelModule)
         }
 
         val preferences: Preferences by inject()

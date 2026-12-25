@@ -62,7 +62,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 class CometdClient(
     private val httpClient: OkHttpClient,
     private val json: Json,
-    private val serverConfig: ServerConfiguration,
+    val serverConfig: ServerConfiguration,
     private val httpLoggingLevel: HttpLoggingInterceptor.Level
 ) {
     private val requestClient = httpClient.newBuilder()

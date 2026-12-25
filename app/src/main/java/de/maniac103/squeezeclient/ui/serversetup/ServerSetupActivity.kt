@@ -91,7 +91,7 @@ class ServerSetupActivity : AppCompatActivity() {
                     currentServerConfig = preferences.serverConfig.value,
                     onConnectClicked = { config -> connect(config) },
                     onStartDiscovery = { startDiscovery() },
-                    onGoBack = if (intent.getBooleanExtra(EXTRA_ALLOW_BACK, false)) {
+                    onGoBack = if (intent.getBooleanExtra(EXTRA_ALLOW_BACK, true)) {
                         { finish() }
                     } else {
                         null

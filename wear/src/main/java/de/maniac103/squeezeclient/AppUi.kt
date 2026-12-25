@@ -16,250 +16,93 @@
 
 package de.maniac103.squeezeclient
 
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.CircularProgressIndicator
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.Text
-import androidx.wear.tooling.preview.devices.WearDevices
-import com.google.android.gms.wearable.Node
-import de.maniac103.squeezeclient.wearapi.PlayerInfo
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
+import de.maniac103.squeezeclient.model.PlayerId
+import de.maniac103.squeezeclient.model.ServerConfiguration
+import de.maniac103.squeezeclient.playerdetails.PlayerDetailsScreen
+import de.maniac103.squeezeclient.playerdetails.PlayerDetailsViewModel
+import de.maniac103.squeezeclient.playeroverview.PlayerListScreen
+import de.maniac103.squeezeclient.serversetup.ServerSetupScreen
+import kotlinx.serialization.Serializable
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@Serializable
+sealed interface AppNavRoute : NavKey {
+    @Serializable
+    data object PlayersList : AppNavRoute
+
+    @Serializable
+    data class PlayerDetails(val serverConfig: ServerConfiguration, val playerId: PlayerId) :
+        AppNavRoute
+
+    @Serializable
+    data object ServerSetup : AppNavRoute
+}
 
 @Composable
-fun AppUi(
-    viewModel: AppViewModel = viewModel(),
-    onPlayerSelected: (PlayerInfo) -> Unit,
-    onStopPlayers: () -> Unit,
-    onTurnOffPlayers: () -> Unit,
-    onDisconnect: () -> Unit
-) {
+fun AppUi(viewModel: AppViewModel = koinViewModel()) {
     AppUi(
-        connectionState = viewModel.connectionState.collectAsState().value,
-        players = viewModel.players.collectAsState().value,
-        activePlayerId = viewModel.activePlayerId.collectAsState().value,
-        onPlayerSelected = onPlayerSelected,
-        onStopPlayers = onStopPlayers,
-        onTurnOffPlayers = onTurnOffPlayers,
-        onDisconnect = onDisconnect
+        connectionState = viewModel.connectionStateFlow.collectAsStateWithLifecycle().value,
+        onRetryConnection = viewModel::retryConnection
     )
 }
 
 @Composable
-fun AppUi(
-    connectionState: AppViewModel.ConnectionState,
-    players: List<PlayerInfo>,
-    activePlayerId: String,
-    onPlayerSelected: (PlayerInfo) -> Unit,
-    onStopPlayers: () -> Unit,
-    onTurnOffPlayers: () -> Unit,
-    onDisconnect: () -> Unit
-) {
+fun AppUi(connectionState: UiConnectionState, onRetryConnection: () -> Unit) {
     AppTheme {
-        Box(modifier = Modifier.fillMaxSize()) {
-            when (connectionState) {
-                is AppViewModel.ConnectionState.Disconnected -> {
-                    ProgressSpinner()
-                }
+        val stack = rememberNavBackStack(AppNavRoute.PlayersList)
+        val swipeStrategy = rememberSwipeDismissableSceneStrategy<NavKey>()
 
-                is AppViewModel.ConnectionState.ConnectedToDevice -> {
-                    ProgressSpinner()
-                    Text(
-                        text = stringResource(
-                            R.string.status_connecting,
-                            connectionState.node.displayName
-                        ),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(24.dp)
-                    )
-                }
+        AppScaffold {
+            NavDisplay(
+                backStack = stack,
+                onBack = { stack.removeLastOrNull() },
+                sceneStrategies = listOf(swipeStrategy),
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator()
+                ),
+                entryProvider = entryProvider {
+                    entry<AppNavRoute.PlayersList> {
+                        PlayerListScreen(
+                            connectionState = connectionState,
+                            onPlayerSelected = { serverConfig, playerId ->
+                                stack += AppNavRoute.PlayerDetails(serverConfig, playerId)
+                            },
+                            onOpenServerSetup = {
+                                stack += AppNavRoute.ServerSetup
+                            },
+                            onRetryConnection = onRetryConnection
+                        )
+                    }
 
-                is AppViewModel.ConnectionState.NoDeviceFound -> {
-                    StatusMessage(R.string.status_no_device_found, null)
-                }
-
-                is AppViewModel.ConnectionState.DeviceAppIncompatible -> {
-                    StatusMessage(R.string.status_app_incompatible, connectionState.node)
-                }
-
-                is AppViewModel.ConnectionState.ConnectionError -> {
-                    StatusMessage(R.string.status_connection_error, connectionState.node)
-                }
-
-                is AppViewModel.ConnectionState.ServerNotReachable -> {
-                    StatusMessage(R.string.status_server_not_reachable, null)
-                }
-
-                is AppViewModel.ConnectionState.ConnectedToServer -> {
-                    if (players.isEmpty()) {
-                        StatusMessage(R.string.status_no_players, connectionState.node)
-                    } else {
-                        ScalingLazyColumn {
-                            items(players) {
-                                val isActive = it.playerId == activePlayerId &&
-                                    it.playState == PlayerInfo.PlayState.Playing
-                                PlayerRow(it, isActive, onPlayerSelected)
-                            }
-                            item {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(top = 16.dp)
-                                ) {
-                                    ActionRow(
-                                        titleResId = R.string.action_stop_players,
-                                        iconResId = R.drawable.ic_stop_24dp,
-                                        onClick = onStopPlayers
-                                    )
-                                    ActionRow(
-                                        titleResId = R.string.action_turn_off_players,
-                                        iconResId = R.drawable.ic_power_24dp,
-                                        onClick = onTurnOffPlayers
-                                    )
-                                    ActionRow(
-                                        titleResId = R.string.action_disconnect,
-                                        iconResId = R.drawable.ic_close_24dp,
-                                        onClick = onDisconnect
-                                    )
-                                }
-                            }
+                    entry<AppNavRoute.PlayerDetails> { key ->
+                        val viewModel = koinViewModel<PlayerDetailsViewModel> {
+                            parametersOf(key.playerId)
                         }
+                        PlayerDetailsScreen(
+                            viewModel = viewModel,
+                            serverConfig = key.serverConfig
+                        )
+                    }
+
+                    entry<AppNavRoute.ServerSetup> {
+                        ServerSetupScreen(
+                            onDone = { stack.removeLastOrNull() }
+                        )
                     }
                 }
-            }
+            )
         }
     }
-}
-
-@Composable
-fun ProgressSpinner() {
-    CircularProgressIndicator(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(8.dp)
-    )
-}
-
-@Composable
-fun BoxScope.StatusMessage(textResId: Int, node: Node?) {
-    val scrollState = rememberScrollState()
-    Text(
-        text = stringResource(textResId, node?.displayName ?: ""),
-        modifier = Modifier
-            .scrollable(
-                state = scrollState,
-                orientation = Orientation.Vertical
-            )
-            .align(Alignment.Center)
-            .padding(16.dp)
-    )
-}
-
-@Composable
-fun PlayerRow(playerInfo: PlayerInfo, isActive: Boolean, onClick: (PlayerInfo) -> Unit) {
-    val [stateStringResId, stateIconResId] = if (!playerInfo.isPowered) {
-        R.string.player_state_off to R.drawable.ic_power_plug_off_24dp
-    } else {
-        when (playerInfo.playState) {
-            PlayerInfo.PlayState.Playing ->
-                R.string.player_state_playing to R.drawable.ic_play_24dp
-
-            PlayerInfo.PlayState.Paused ->
-                R.string.player_state_paused to R.drawable.ic_pause_24dp
-
-            PlayerInfo.PlayState.Stopped ->
-                R.string.player_state_stopped to R.drawable.ic_stop_24dp
-        }
-    }
-    Chip(
-        onClick = { onClick(playerInfo) },
-        label = { Text(text = playerInfo.name) },
-        secondaryLabel = {
-            Icon(
-                imageVector = ImageVector.vectorResource(stateIconResId),
-                contentDescription = stringResource(stateStringResId),
-                modifier = Modifier
-                    .size(16.dp)
-                    .padding(end = 4.dp)
-                    .align(Alignment.CenterVertically)
-            )
-            Text(
-                text = stringResource(stateStringResId),
-                modifier = Modifier.align(Alignment.CenterVertically)
-            )
-        },
-        colors = if (isActive) {
-            ChipDefaults.primaryChipColors()
-        } else {
-            ChipDefaults.secondaryChipColors()
-        },
-        modifier = Modifier.fillMaxWidth()
-    )
-}
-
-@Composable
-fun ActionRow(titleResId: Int, iconResId: Int, onClick: () -> Unit) = Chip(
-    label = {
-        Text(stringResource(titleResId))
-    },
-    icon = {
-        Icon(
-            imageVector = ImageVector.vectorResource(iconResId),
-            contentDescription = stringResource(id = titleResId)
-        )
-    },
-    colors = ChipDefaults.secondaryChipColors(),
-    onClick = { onClick() },
-    modifier = Modifier.fillMaxWidth()
-)
-
-@Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
-@Composable
-fun DefaultPreview() {
-    val node = object : Node {
-        override fun getDisplayName() = "My Phone"
-
-        override fun getId() = "123456"
-
-        override fun isNearby() = true
-    }
-    val players = listOf(
-        PlayerInfo("Player 1", "abc", isPowered = true, PlayerInfo.PlayState.Paused),
-        PlayerInfo("Player 2", "def", isPowered = true, PlayerInfo.PlayState.Playing),
-        PlayerInfo("Player 3", "ghi", isPowered = true, PlayerInfo.PlayState.Stopped),
-        PlayerInfo("Player 4", "jkl", isPowered = false, PlayerInfo.PlayState.Stopped)
-    )
-    AppUi(
-        connectionState = AppViewModel.ConnectionState.ConnectedToServer(node),
-        players = players,
-        activePlayerId = "def",
-        onPlayerSelected = {},
-        onStopPlayers = {},
-        onTurnOffPlayers = {},
-        onDisconnect = {}
-    )
 }

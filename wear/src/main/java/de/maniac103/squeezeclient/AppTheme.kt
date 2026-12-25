@@ -18,28 +18,49 @@ package de.maniac103.squeezeclient
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.wear.compose.material.Colors
-import androidx.wear.compose.material.MaterialTheme
+import androidx.compose.ui.platform.LocalContext
+import androidx.wear.compose.material3.ColorScheme
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Typography
+import androidx.wear.compose.material3.dynamicColorScheme
 
-internal val colorPalette = Colors(
+private val colorScheme = ColorScheme(
     primary = Color(0xFF93D5AA),
-    primaryVariant = Color(0xFF77D597),
-    secondary = Color(0xFFB5CCBA),
-    secondaryVariant = Color(0xFFA5CCAD),
-    surface = Color(0xFF0F1511),
-    error = Color(0xFFFFB4AB),
     onPrimary = Color(0xFF00391F),
+    primaryDim = Color(0xFF47B86F),
+    primaryContainer = Color(0xFF0A5131),
+    onPrimaryContainer = Color(0xFFAEF2C5),
+    secondary = Color(0xFFB5CCBA),
     onSecondary = Color(0xFF213528),
-    onBackground = Color(0xFFDFE4DD),
+    secondaryDim = Color(0xFF78A181),
+    secondaryContainer = Color(0xFF374B3D),
+    onSecondaryContainer = Color(0xFFD1E8D5),
+    tertiary = Color(0xFFA3CDDB),
+    onTertiary = Color(0xFF033541),
+    tertiaryDim = Color(0xFF5AA5BF),
+    tertiaryContainer = Color(0xFF224C58),
+    onTertiaryContainer = Color(0xFFBFE9F8),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color.Black,
+    onBackground = Color.White,
     onSurface = Color(0xFFDFE4DD),
     onSurfaceVariant = Color(0xFFC0C9C0),
-    onError = Color(0xFF690005)
+    outline = Color(0xFF8A938B),
+    outlineVariant = Color(0xFF414942),
+    surfaceContainerLow = Color(0xFF181D19),
+    surfaceContainer = Color(0xFF1C211D),
+    surfaceContainerHigh = Color(0xFF262B27)
 )
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
     MaterialTheme(
-        colors = colorPalette,
+        colorScheme = dynamicColorScheme(context) ?: colorScheme,
+        typography = Typography(),
         content = content
     )
 }

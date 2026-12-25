@@ -38,7 +38,21 @@ data class Player(
     val canPowerOff: Boolean,
     @Serializable(with = BooleanAsIntSerializer::class)
     val connected: Boolean
-) : Parcelable
+) : Parcelable {
+    fun mappedPlayerName() = when (model) {
+        "baby" -> "Squeezebox Radio"
+        "boom" -> "Squeezebox Boom"
+        "receiver" -> "Squeezebox Receiver"
+        "controller" -> "Squeezebox Controller"
+        "fab4" -> "Squeezebox Touch"
+        "squeezebox" -> "Squeezebox 1"
+        "squeezebox2" -> "Squeezebox 2"
+        "squeezebox3" -> "Squeezebox Classic"
+        "slimp3" -> "SliMP3"
+        "transporter" -> "Transporter"
+        else -> null
+    }
+}
 
 @Parcelize
 @Serializable(with = PlayerIdSerializer::class)

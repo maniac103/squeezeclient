@@ -29,22 +29,13 @@ import de.maniac103.squeezeclient.cometd.ConnectionState
 import de.maniac103.squeezeclient.model.PlayerId
 import de.maniac103.squeezeclient.model.PlayerStatus
 import de.maniac103.squeezeclient.service.mediasession.MediaService
-import de.maniac103.squeezeclient.wearapi.AllPlayerActionRequest
-import de.maniac103.squeezeclient.wearapi.ListPlayersRequest
-import de.maniac103.squeezeclient.wearapi.PlayerInfo
 import de.maniac103.squeezeclient.wearapi.StartMediaServiceRequest
 import de.maniac103.squeezeclient.wearapi.StopMediaServiceRequest
-import de.maniac103.squeezeclient.wearapi.asAllPlayerActionRequest
+import de.maniac103.squeezeclient.wearapi.SyncServerConfigRequest
 import de.maniac103.squeezeclient.wearapi.asStartMediaServiceRequest
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flatMapMerge
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.tasks.asTask
 import kotlinx.coroutines.withTimeoutOrNull
@@ -75,14 +66,10 @@ class WearListenerService :
 
     override fun onRequest(nodeId: String, path: String, data: ByteArray): Task<ByteArray?>? {
         val deferred = when (path) {
-            ListPlayersRequest.PATH -> lifecycleScope.async {
-                val response = handleListPlayersRequest()
-                response.toByteArray()
-            }
-
-            AllPlayerActionRequest.PATH -> lifecycleScope.async {
-                val success = handleAllPlayerActionRequest(data.asAllPlayerActionRequest())
-                ByteArray(1) { if (success) 1 else 0 }
+            SyncServerConfigRequest.REQUEST_PATH -> lifecycleScope.async {
+                val syncManager by inject<WearConfigSyncManager>()
+                val hasConfig = syncManager.publishLatestConfig()
+                ByteArray(1) { if (hasConfig) 1 else 0 }
             }
 
             StartMediaServiceRequest.PATH -> lifecycleScope.async {
@@ -98,68 +85,6 @@ class WearListenerService :
             else -> null
         }
         return deferred?.asTask() ?: super.onRequest(nodeId, path, data)
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun handleListPlayersRequest(): ListPlayersRequest.Response {
-        connectionHelper.connect()
-        val playerInfos = withTimeoutOrNull(PLAYER_STATUS_TIMEOUT) {
-            connectionHelper.state
-                .mapNotNull { (it as? ConnectionState.Connected)?.players }
-                .flatMapMerge { players ->
-                    val playerIdAndStatusFlows = players.map { p ->
-                        connectionHelper.playerState(p.id).flatMapLatest { state ->
-                            combine(flowOf(state.playerId), state.playStatus) { id, ps ->
-                                Pair(id, ps)
-                            }
-                        }
-                    }
-                    combine(playerIdAndStatusFlows) { it.toList() }
-                }
-                .map { playerIdsAndStatus ->
-                    playerIdsAndStatus.map { [id, ps] ->
-                        val infoState = when (ps.playbackState) {
-                            PlayerStatus.PlayState.Stopped -> PlayerInfo.PlayState.Stopped
-                            PlayerStatus.PlayState.Paused -> PlayerInfo.PlayState.Paused
-                            PlayerStatus.PlayState.Playing -> PlayerInfo.PlayState.Playing
-                        }
-                        PlayerInfo(
-                            ps.playerName,
-                            id.id,
-                            ps.powered,
-                            infoState
-                        )
-                    }
-                }
-                .first()
-        }
-        return if (playerInfos == null) {
-            ListPlayersRequest.Response(false, emptyList(), null)
-        } else {
-            val activePlayerId = preferences.lastSelectedPlayer.value?.id
-            ListPlayersRequest.Response(true, playerInfos, activePlayerId)
-        }
-    }
-
-    private suspend fun handleAllPlayerActionRequest(request: AllPlayerActionRequest): Boolean {
-        connectionHelper.connect()
-        val result = withTimeoutOrNull(ACTION_TIMEOUT) {
-            val players = connectionHelper.state
-                .mapNotNull { it as? ConnectionState.Connected }
-                .map { it.players }
-                .first()
-            players.forEach { p ->
-                when (request.action) {
-                    AllPlayerActionRequest.Action.TurnOff ->
-                        connectionHelper.setPowerState(p.id, false)
-
-                    AllPlayerActionRequest.Action.StopPlayback ->
-                        connectionHelper.changePlaybackState(p.id, PlayerStatus.PlayState.Stopped)
-                }
-            }
-            true
-        }
-        return result == true
     }
 
     private suspend fun handleStartMediaService(request: StartMediaServiceRequest): Boolean {
@@ -193,7 +118,6 @@ class WearListenerService :
     }
 
     companion object {
-        private val PLAYER_STATUS_TIMEOUT = 10.seconds
         private val ACTION_TIMEOUT = 5.seconds
     }
 }

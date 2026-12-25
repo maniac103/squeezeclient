@@ -18,9 +18,11 @@
 package de.maniac103.squeezeclient.model
 
 import kotlin.io.encoding.Base64
+import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
+@Serializable
 data class ServerConfiguration(
     val name: String,
     val hostnameAndPort: String,

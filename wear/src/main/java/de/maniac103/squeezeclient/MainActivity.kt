@@ -19,122 +19,15 @@ package de.maniac103.squeezeclient
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.gms.wearable.CapabilityClient
-import com.google.android.gms.wearable.Node
-import com.google.android.gms.wearable.Wearable
-import de.maniac103.squeezeclient.wearapi.AllPlayerActionRequest
-import de.maniac103.squeezeclient.wearapi.ListPlayersRequest
-import de.maniac103.squeezeclient.wearapi.PlayerInfo
-import de.maniac103.squeezeclient.wearapi.StartMediaServiceRequest
-import de.maniac103.squeezeclient.wearapi.StopMediaServiceRequest
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
-    private val messageClient by lazy { Wearable.getMessageClient(applicationContext) }
-    private val capabilityClient by lazy { Wearable.getCapabilityClient(applicationContext) }
-    private val viewModel: AppViewModel by viewModels()
-    private val connectedNode get() =
-        (viewModel.connectionState.value as? AppViewModel.ConnectionState.ConnectedToServer)?.node
-
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
         setContent {
-            AppUi(
-                viewModel,
-                onPlayerSelected = { info -> handlePlayerSelected(info) },
-                onStopPlayers = { handlePlayersAction(AllPlayerActionRequest.Action.StopPlayback) },
-                onTurnOffPlayers = { handlePlayersAction(AllPlayerActionRequest.Action.TurnOff) },
-                onDisconnect = { handleDisconnect() }
-            )
-        }
-
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.reset()
-
-                val [node, compatible] = connectToPhone()
-                viewModel.updatePhoneNode(node, compatible)
-
-                if (node != null && compatible) {
-                    val response = requestPlayerList(node)
-                    viewModel.updateFromResponse(response)
-                    val activePlayer = response?.let { resp ->
-                        resp.players.find { it.playerId == resp.activePlayerId }
-                    }
-                    if (activePlayer?.playState == PlayerInfo.PlayState.Playing) {
-                        val mediaRequest = StartMediaServiceRequest(activePlayer.playerId)
-                        mediaRequest.send(messageClient, node.id)
-                    }
-                    while (isActive) {
-                        delay(5.seconds)
-                        viewModel.updateFromResponse(requestPlayerList(node))
-                    }
-                }
-            }
-        }
-    }
-
-    private fun handlePlayerSelected(info: PlayerInfo) {
-        val node = connectedNode ?: return
-        val mediaRequest = StartMediaServiceRequest(info.playerId)
-        lifecycleScope.launch {
-            if (mediaRequest.send(messageClient, node.id)) {
-                viewModel.updateFromResponse(requestPlayerList(node))
-            }
-        }
-    }
-
-    private fun handlePlayersAction(action: AllPlayerActionRequest.Action) {
-        val node = connectedNode ?: return
-        val request = AllPlayerActionRequest(action)
-        lifecycleScope.launch {
-            if (request.send(messageClient, node.id)) {
-                viewModel.updateFromResponse(requestPlayerList(node))
-            }
-        }
-    }
-
-    private fun handleDisconnect() {
-        val node = connectedNode ?: return
-        val request = StopMediaServiceRequest()
-        lifecycleScope.launch {
-            request.send(messageClient, node.id)
-            finish()
-        }
-    }
-
-    private suspend fun connectToPhone(): Pair<Node?, Boolean> {
-        val caps = capabilityClient.getAllCapabilities(CapabilityClient.FILTER_REACHABLE)
-            .await()
-        val phoneAppCapInfo = caps[
-            getString(de.maniac103.squeezeclient.wearapi.R.string.phone_app_capability)
-        ]
-        val phoneAppNode = phoneAppCapInfo?.nodes?.firstOrNull()
-            ?: return Pair(null, false)
-
-        val versionCapInfo = caps[
-            getString(de.maniac103.squeezeclient.wearapi.R.string.wearapi_version_capability)
-        ]
-        val compatible = versionCapInfo?.nodes?.any { it.id == phoneAppNode.id } == true
-        return Pair(phoneAppNode, compatible)
-    }
-
-    private suspend fun requestPlayerList(node: Node): ListPlayersRequest.Response? {
-        val request = ListPlayersRequest()
-        return withTimeoutOrNull(10.seconds) {
-            request.send(messageClient, node.id)
+            AppUi()
         }
     }
 }

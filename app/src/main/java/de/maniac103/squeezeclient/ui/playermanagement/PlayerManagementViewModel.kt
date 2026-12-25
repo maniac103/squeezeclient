@@ -71,7 +71,7 @@ class PlayerManagementViewModel(private val connectionHelper: ConnectionHelper) 
                     val master = if (status.syncMaster != playerId) status.syncMaster else null
                     val nowPlayingInfo = if (master == null) status.playlist.nowPlaying else null
                     val playbackState = if (master == null) status.playbackState else null
-                    val modelName = PLAYER_NAME_MAP[playerData.model]?.toTextResource()
+                    val modelName = playerData.mappedPlayerName()?.toTextResource()
                         ?: TextResource.StringRes(
                             R.string.player_name_software_player,
                             playerData.model
@@ -179,20 +179,5 @@ class PlayerManagementViewModel(private val connectionHelper: ConnectionHelper) 
 
     fun unsyncPlayer(playerId: PlayerId) = viewModelScope.launch {
         connectionHelper.unsyncPlayer(playerId)
-    }
-
-    companion object {
-        private val PLAYER_NAME_MAP = mapOf(
-            "baby" to "Squeezebox Radio",
-            "boom" to "Squeezebox Boom",
-            "receiver" to "Squeezebox Receiver",
-            "controller" to "Squeezebox Controller",
-            "fab4" to "Squeezebox Touch",
-            "squeezebox" to "Squeezebox 1",
-            "squeezebox2" to "Squeezebox 2",
-            "squeezebox3" to "Squeezebox Classic",
-            "slimp3" to "SliMP3",
-            "transporter" to "Transporter"
-        )
     }
 }

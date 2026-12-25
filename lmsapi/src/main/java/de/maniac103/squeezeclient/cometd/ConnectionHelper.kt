@@ -76,6 +76,7 @@ import de.maniac103.squeezeclient.model.SlimBrowseItemList
 import de.maniac103.squeezeclient.util.SubscriptionTracker
 import de.maniac103.squeezeclient.util.tracked
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -117,14 +118,13 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
-import kotlin.time.Duration
 
 class ConnectionHelper(
     private val appContext: Application,
     private val json: Json,
     private val httpClient: OkHttpClient,
-    private val serverConfigGetter: () -> ServerConfiguration?,
-    private val fadeInDurationGetter: () -> Duration,
+    private val serverConfigProvider: () -> ServerConfiguration?,
+    private val fadeInDurationProvider: () -> Duration,
     private val enableDebugLogging: Boolean
 ) {
     private var client: CometdClient? = null
@@ -138,13 +138,16 @@ class ConnectionHelper(
     private var mediaDirectories = listOf<String>()
     private var nextRequestId = 1
 
-    fun connect() {
+    fun connect(serverConfigOverride: ServerConfiguration? = null) {
         if (client != null) {
             // already connecting or connected
             return
         }
 
-        val serverConfig = serverConfigGetter() ?: return
+        val serverConfig = serverConfigOverride
+            ?: serverConfigProvider()
+            ?: return
+
         val loggingLevel = when (enableDebugLogging) {
             true -> HttpLoggingInterceptor.Level.BODY
             false -> HttpLoggingInterceptor.Level.NONE
@@ -156,13 +159,13 @@ class ConnectionHelper(
         this.client = client
         val scope = CoroutineScope(Dispatchers.Main) + SupervisorJob()
         scope.launch {
-            stateFlow.emit(ConnectionState.Connecting)
+            stateFlow.emit(ConnectionState.Connecting(serverConfig))
             // Establish cometd connection
             val clientId = try {
                 val listenTimeout = SUBSCRIPTION_INTERVAL.plus(5.seconds)
                 client.connect(listenTimeout)
             } catch (e: CometdClient.CometdException) {
-                handleFailure(e)
+                handleFailure(e, serverConfig)
                 return@launch
             }
 
@@ -171,11 +174,11 @@ class ConnectionHelper(
             // Subscribe to server status; disconnect on subscription failure
             try {
                 client.subscribe(CometdClient.Channels.serverStatus(clientId))
-                    .onEach { message -> parseServerStatus(message) }
+                    .onEach { message -> parseServerStatus(message, serverConfig) }
                     .onCompletion { if (this@launch.isActive) disconnect() }
                     .launchIn(this)
             } catch (e: CometdClient.CometdException) {
-                handleFailure(e)
+                handleFailure(e, serverConfig)
                 return@launch
             }
 
@@ -185,7 +188,7 @@ class ConnectionHelper(
                     responseChannel = CometdClient.Channels.serverStatus(clientId)
                 )
             } catch (e: CometdClient.CometdException) {
-                handleFailure(e)
+                handleFailure(e, serverConfig)
                 return@launch
             }
 
@@ -193,7 +196,10 @@ class ConnectionHelper(
             // server status message arrives
             withTimeoutOrNull(CONNECTION_TIMEOUT) {
                 stateFlow.filterIsInstance<ConnectionState.Connected>().first()
-            } ?: handleFailure(CometdClient.CometdException("Initial server status timeout"))
+            } ?: handleFailure(
+                cause = CometdClient.CometdException("Initial server status timeout"),
+                serverConfig = serverConfig
+            )
 
             // Schedule disconnection once all subscribers vanish
             stateFlow.subscriptionCount
@@ -286,7 +292,7 @@ class ConnectionHelper(
 
     suspend fun advanceToPlaylistPosition(playerId: PlayerId, position: Int) =
         publishOneShotRequest(
-            SetPlaylistPositionRequest(playerId, position, fadeInDurationGetter())
+            SetPlaylistPositionRequest(playerId, position, fadeInDurationProvider())
         )
 
     suspend fun clearCurrentPlaylist(playerId: PlayerId) =
@@ -314,9 +320,9 @@ class ConnectionHelper(
             }
 
             PlayerStatus.PlayState.Playing -> if (currentState == PlayerStatus.PlayState.Paused) {
-                ChangePlaybackStateRequest.Unpause(playerId, fadeInDurationGetter())
+                ChangePlaybackStateRequest.Unpause(playerId, fadeInDurationProvider())
             } else {
-                ChangePlaybackStateRequest.Play(playerId, fadeInDurationGetter())
+                ChangePlaybackStateRequest.Play(playerId, fadeInDurationProvider())
             }
         } ?: return
         publishOneShotRequest(request)
@@ -408,8 +414,8 @@ class ConnectionHelper(
             // the app was inactive) and asked for a re-handshake. Reconnect and retry the
             // request once instead of failing with a connection error.
             Log.w(TAG, "Server reported invalid client ID, reconnecting")
-            disconnectInternal(ConnectionState.Connecting)
-            connect()
+            disconnectInternal(ConnectionState.Connecting(client.serverConfig))
+            connect(client.serverConfig)
 
             // Actual connection happens asynchronously, wait for it to finish
             val reconnectedState = withTimeoutOrNull(CONNECTION_TIMEOUT) {
@@ -424,7 +430,7 @@ class ConnectionHelper(
             }
             publishSingleOneShotRequestAttempt(newClient, newClientId, newScope, request)
         } catch (e: CometdClient.CometdException) {
-            handleFailure(e)
+            handleFailure(e, client.serverConfig)
             currentCoroutineContext().cancel(
                 CancellationException("Fetching publish response failed", e)
             )
@@ -470,7 +476,10 @@ class ConnectionHelper(
         client?.publish(channel, data)
     }
 
-    private suspend fun parseServerStatus(message: CometdClient.Message) {
+    private suspend fun parseServerStatus(
+        message: CometdClient.Message,
+        serverConfig: ServerConfiguration
+    ) {
         val clientId = client?.clientId ?: return
         val response = message.data?.let { json.decodeFromJsonElement<ServerStatusResponse>(it) }
             ?: return
@@ -495,9 +504,9 @@ class ConnectionHelper(
         mediaDirectories = response.mediaDirectories
         subscriptionFailure.let { failure ->
             if (failure == null) {
-                stateFlow.emit(ConnectionState.Connected(response.players))
+                stateFlow.emit(ConnectionState.Connected(serverConfig, response.players))
             } else {
-                handleFailure(failure)
+                handleFailure(failure, serverConfig)
             }
         }
     }
@@ -514,8 +523,10 @@ class ConnectionHelper(
         playerStates.clear()
     }
 
-    private fun handleFailure(cause: CometdClient.CometdException) =
-        disconnectInternal(ConnectionState.ConnectionFailure(cause))
+    private fun handleFailure(
+        cause: CometdClient.CometdException,
+        serverConfig: ServerConfiguration
+    ) = disconnectInternal(ConnectionState.ConnectionFailure(serverConfig, cause))
 
     class PlayerState(
         parentContext: CoroutineContext,

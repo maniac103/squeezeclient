@@ -12,5 +12,5 @@
 
 <resources>
     <string name="phone_app_capability" translatable="false">squeezeclient_phone</string>
-    <string name="wearapi_version_capability" translatable="false">squeezeclient_wearapi_20240221</string>
+    <string name="wearapi_version_capability" translatable="false">squeezeclient_wearapi_20261222</string>
 </resources>

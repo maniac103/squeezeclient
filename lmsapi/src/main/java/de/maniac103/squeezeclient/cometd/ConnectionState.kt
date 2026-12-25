@@ -18,13 +18,16 @@
 package de.maniac103.squeezeclient.cometd
 
 import de.maniac103.squeezeclient.model.Player
+import de.maniac103.squeezeclient.model.ServerConfiguration
 
 sealed class ConnectionState {
     data object Disconnected : ConnectionState()
 
-    data object Connecting : ConnectionState()
+    data class Connecting(val serverConfig: ServerConfiguration) : ConnectionState()
 
-    class Connected(val players: List<Player>) : ConnectionState()
+    data class Connected(val serverConfig: ServerConfiguration, val players: List<Player>) :
+        ConnectionState()
 
-    class ConnectionFailure(val cause: Throwable) : ConnectionState()
+    data class ConnectionFailure(val serverConfig: ServerConfiguration, val cause: Throwable) :
+        ConnectionState()
 }

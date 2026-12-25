@@ -38,7 +38,7 @@ data class PlayerStatus(
     val volume: VolumeState?,
     val syncMaster: PlayerId?,
     val syncSlaves: List<PlayerId>?,
-    private val timestamp: Instant
+    val timestamp: Instant
 ) {
     @Serializable
     enum class PlayState {

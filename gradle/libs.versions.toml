@@ -14,11 +14,14 @@ androidx-navigation3 = "1.2.2"
 androidx-paging = "3.5.3"
 androidx-room = "3.0.3"
 androidx-wear-compose = "1.7.2"
+androidx-wear-input = "1.2.0"
+androidx-wear-remote-interactions = "1.2.0"
 androidx-wear-tooling-preview = "1.0.0"
 androidx-work = "2.12.0"
 coil = "3.7.0"
 google-ksp = "2.3.14"
 google-play-services-wearable = "20.0.1"
+horologist = "0.8.4-alpha"
 junit = "4.13.2"
 koin = "4.2.2"
 kotlin = "2.5.0"
@@ -59,7 +62,10 @@ androidx-room-runtime = { module = "androidx.room3:room3-runtime", version.ref =
 androidx-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "androidx-compose-ui" }
 androidx-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "androidx-compose-ui" }
 androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "androidx-wear-compose" }
-androidx-wear-compose-material = { module = "androidx.wear.compose:compose-material", version.ref = "androidx-wear-compose" }
+androidx-wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "androidx-wear-compose" }
+androidx-wear-compose-navigation3 = { module = "androidx.wear.compose:compose-navigation3", version.ref = "androidx-wear-compose" }
+androidx-wear-input = { module = "androidx.wear:wear-input", version.ref = "androidx-wear-input" }
+androidx-wear-remote-interactions = { module = "androidx.wear:wear-remote-interactions", version.ref = "androidx-wear-remote-interactions" }
 androidx-wear-tooling-preview = { module = "androidx.wear:wear-tooling-preview", version.ref = "androidx-wear-tooling-preview" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
 coil-android = { module = "io.coil-kt.coil3:coil-android", version.ref = "coil" }
@@ -71,6 +77,8 @@ kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-cor
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 google-play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "google-play-services-wearable" }
+horologist-audio-ui-material3 = { module = "com.google.android.horologist:horologist-audio-ui-material3", version.ref = "horologist" }
+horologist-media-ui-material3 = { module = "com.google.android.horologist:horologist-media-ui-material3", version.ref = "horologist" }
 lazycolumnscrollbar = { module = "com.github.nanihadesuka.LazyColumnScrollbar:lazycolumnscrollbar", version.ref = "lazycolumnscrollbar" }
 materialkolor-material3 = { module = "com.materialkolor:material-kolor-material3", version.ref = "materialkolor" }
 materialkolor-palette = { module = "com.materialkolor:material-kolor-palette", version.ref = "materialkolor" }

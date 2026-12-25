@@ -16,64 +16,131 @@
 
 package de.maniac103.squeezeclient
 
-import androidx.lifecycle.ViewModel
-import com.google.android.gms.wearable.Node
-import de.maniac103.squeezeclient.wearapi.ListPlayersRequest
-import de.maniac103.squeezeclient.wearapi.PlayerInfo
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import de.maniac103.squeezeclient.cometd.ConnectionHelper
+import de.maniac103.squeezeclient.cometd.ConnectionState
+import de.maniac103.squeezeclient.model.PlayerId
+import de.maniac103.squeezeclient.model.PlayerStatus
+import de.maniac103.squeezeclient.model.ServerConfiguration
+import kotlin.collections.emptyMap
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-class AppViewModel : ViewModel() {
-    sealed class ConnectionState {
-        data object Disconnected : ConnectionState()
+class AppViewModel(
+    application: Application,
+    serverConfigStorage: ServerConfigStorage,
+    private val connectionHelper: ConnectionHelper
+) : AndroidViewModel(application) {
 
-        class ConnectedToDevice(val node: Node) : ConnectionState()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val connectionStateFlow = combine(
+        connectionHelper.state,
+        serverConfigStorage.stateFlow
+    ) { state, configState -> state to configState }
+        .flatMapLatest { [state, serverConfigState] ->
+            when (state) {
+                is ConnectionState.Disconnected -> {
+                    when (serverConfigState) {
+                        ServerConfigState.Loading -> flowOf(UiConnectionState.Loading(null))
 
-        class ConnectedToServer(val node: Node) : ConnectionState()
+                        ServerConfigState.Unset -> flowOf(UiConnectionState.ServerNotConfigured)
 
-        data object NoDeviceFound : ConnectionState()
+                        is ServerConfigState.Present -> {
+                            connectionHelper.connect(serverConfigState.config)
+                            flowOf(UiConnectionState.Loading(serverConfigState.config))
+                        }
+                    }
+                }
 
-        class DeviceAppIncompatible(val node: Node) : ConnectionState()
+                is ConnectionState.Connecting ->
+                    flowOf(UiConnectionState.Loading(state.serverConfig))
 
-        class ConnectionError(val node: Node) : ConnectionState()
+                is ConnectionState.Connected -> {
+                    val presentPlayers = state.players
+                        .filter { it.connected }
+                    val presentPlayerIds = presentPlayers.map { it.id }
 
-        data object ServerNotReachable : ConnectionState()
-    }
+                    val serverConfig = (serverConfigState as? ServerConfigState.Present)?.config
+                    if (state.serverConfig != serverConfig) {
+                        connectionHelper.disconnect()
+                    }
 
-    private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
-    private val _players = MutableStateFlow<List<PlayerInfo>>(emptyList())
-    private val _activePlayerId = MutableStateFlow("")
+                    if (presentPlayers.isEmpty()) {
+                        flowOf(UiConnectionState.Connected(state.serverConfig, emptyList()))
+                    } else {
+                        presentPlayers
+                            .map { player ->
+                                connectionHelper.playerState(player.id)
+                                    .flatMapLatest { it.playStatus.map { s -> player to s } }
+                            }
+                            .merge()
+                            .scan(emptyMap<PlayerId, PlayerInfo>()) { acc, [player, status] ->
+                                val model = player.mappedPlayerName()
+                                    ?: application.getString(
+                                        R.string.player_name_software_player,
+                                        player.model
+                                    )
+                                acc + (player.id to PlayerInfo(player.id, model, status))
+                            }
+                            .filter { it.keys.containsAll(presentPlayerIds) }
+                            .map {
+                                val playerInfos = it.values.toList()
+                                UiConnectionState.Connected(state.serverConfig, playerInfos)
+                            }
+                    }
+                }
 
-    val connectionState = _connectionState.asStateFlow()
-    val players = _players.asStateFlow()
-    val activePlayerId = _activePlayerId.asStateFlow()
+                is ConnectionState.ConnectionFailure -> {
+                    if (serverConfigState is ServerConfigState.Present) {
+                        if (state.serverConfig != serverConfigState.config) {
+                            connectionHelper.connect()
+                        }
+                    }
 
-    fun reset() {
-        _connectionState.value = ConnectionState.Disconnected
-        _players.value = emptyList()
-        _activePlayerId.value = ""
-    }
-
-    fun updatePhoneNode(node: Node?, compatible: Boolean) {
-        _connectionState.value = when {
-            node == null -> ConnectionState.NoDeviceFound
-            !compatible -> ConnectionState.DeviceAppIncompatible(node)
-            else -> ConnectionState.ConnectedToDevice(node)
+                    flowOf(UiConnectionState.ConnectionFailed(state.serverConfig, state.cause))
+                }
+            }
         }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = UiConnectionState.Loading(null)
+        )
+
+    fun retryConnection() = viewModelScope.launch {
+        connectionHelper.connect()
+    }
+}
+
+data class PlayerInfo(val playerId: PlayerId, val model: String, val status: PlayerStatus)
+
+sealed interface UiConnectionState {
+    val serverConfig: ServerConfiguration?
+
+    data class Loading(override val serverConfig: ServerConfiguration?) : UiConnectionState
+
+    data object ServerNotConfigured : UiConnectionState {
+        override val serverConfig = null
     }
 
-    fun updateFromResponse(response: ListPlayersRequest.Response?) {
-        val node = (_connectionState.value as? ConnectionState.ConnectedToServer)?.node
-            ?: (_connectionState.value as? ConnectionState.ConnectedToDevice)?.node
-            ?: return
-        _connectionState.value = when {
-            response == null -> ConnectionState.ConnectionError(node)
-            !response.isConnected -> ConnectionState.ServerNotReachable
-            else -> ConnectionState.ConnectedToServer(node)
-        }
-        if (response != null) {
-            _players.value = response.players
-            _activePlayerId.value = response.activePlayerId.orEmpty()
-        }
-    }
+    data class Connected(
+        override val serverConfig: ServerConfiguration,
+        val players: List<PlayerInfo>
+    ) : UiConnectionState
+
+    data class ConnectionFailed(
+        override val serverConfig: ServerConfiguration,
+        val cause: Throwable
+    ) : UiConnectionState
 }

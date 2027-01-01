@@ -25,6 +25,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonColors
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
@@ -45,7 +46,8 @@ fun TransformingLazyColumnItemScope.ListRowButton(
     enabled = enabled,
     modifier = Modifier
         .fillMaxWidth()
-        .transformedHeight(this, transformationSpec),
+        .transformedHeight(this, transformationSpec)
+        .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
     transformation = SurfaceTransformation(transformationSpec),
     colors = colors,
     label = { Text(label) },

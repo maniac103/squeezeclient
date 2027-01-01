@@ -37,10 +37,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
+enum class PhoneState {
+    Available,
+    Incompatible,
+    Unreachable
+}
+
 sealed interface SetupState {
     data object Busy : SetupState
 
-    data class Choose(val phone: Node?, val compatible: Boolean, val hasConfig: Boolean) :
+    data class Choose(val phone: Node?, val state: PhoneState, val hasConfig: Boolean) :
         SetupState
 
     data class Manual(val config: ServerConfiguration?) : SetupState
@@ -65,7 +71,8 @@ class ServerSetupViewModel(
             val phoneAppCapInfo = caps[
                 application.getString(R.string.phone_app_capability)
             ]
-            val phoneAppNode = phoneAppCapInfo?.nodes?.firstOrNull()
+            val phoneAppNode = phoneAppCapInfo?.nodes?.firstOrNull { it.isNearby }
+                ?: phoneAppCapInfo?.nodes?.firstOrNull()
 
             val versionCapInfo = caps[
                 application.getString(R.string.wearapi_version_capability)
@@ -73,20 +80,25 @@ class ServerSetupViewModel(
 
             val compatible = versionCapInfo?.nodes?.any { it.id == phoneAppNode?.id } == true
 
-            stateFlowInternal.value = if (phoneAppNode != null && compatible) {
-                val messageClient = Wearable.getMessageClient(application)
-                val hasConfig = SyncServerConfigRequest().send(messageClient, phoneAppNode.id)
-                val config = if (hasConfig) {
-                    withTimeoutOrNull(5.seconds) {
-                        serverConfigStorage.readConfigFromDataLayer(phoneAppNode.id)
+            stateFlowInternal.value = when {
+                phoneAppNode == null || !phoneAppNode.isNearby ->
+                    SetupState.Choose(phoneAppNode, PhoneState.Unreachable, false)
+
+                !compatible ->
+                    SetupState.Choose(phoneAppNode, PhoneState.Incompatible, false)
+
+                else -> {
+                    val messageClient = Wearable.getMessageClient(application)
+                    val config = withTimeoutOrNull(5.seconds) {
+                        val request = SyncServerConfigRequest()
+                        if (request.send(messageClient, phoneAppNode.id)) {
+                            serverConfigStorage.readConfigFromDataLayer(phoneAppNode.id)
+                        } else {
+                            null
+                        }
                     }
-                } else {
-                    // no config on phone either
-                    null
+                    SetupState.Choose(phoneAppNode, PhoneState.Available, config != null)
                 }
-                SetupState.Choose(phoneAppNode, true, config != null)
-            } else {
-                SetupState.Choose(phoneAppNode, compatible, false)
             }
         }
     }

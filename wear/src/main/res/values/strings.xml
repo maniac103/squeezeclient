@@ -41,6 +41,7 @@
     <string name="serversetup_action_manual">Enter manually</string>
     <string name="serversetup_action_connect">Connect</string>
     <string name="serversetup_reason_no_phone_app">Phone app not installed</string>
+    <string name="serversetup_reason_phone_not_reachable">%1$s can not be reached</string>
     <string name="serversetup_reason_phone_app_outdated">Phone app is out of date</string>
     <string name="serversetup_field_ip_address">Server name or IP address</string>
     <string name="serversetup_field_user">User name</string>

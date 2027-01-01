@@ -41,6 +41,7 @@
     <string name="serversetup_action_manual">Selbst eingeben</string>
     <string name="serversetup_action_connect">Verbinden</string>
     <string name="serversetup_reason_no_phone_app">App auf Telefon nicht installiert</string>
+    <string name="serversetup_reason_phone_not_reachable">%1$s ist nicht erreichbar</string>
     <string name="serversetup_reason_phone_app_outdated">App auf Telefon ist veraltet</string>
     <string name="serversetup_field_ip_address">Server-Name oder IP-Adresse</string>
     <string name="serversetup_field_user">Nutzername</string>

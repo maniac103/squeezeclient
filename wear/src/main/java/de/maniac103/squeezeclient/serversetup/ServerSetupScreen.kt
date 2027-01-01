@@ -150,26 +150,33 @@ fun ServerSetupScreen(
                         item {
                             when {
                                 state.phone == null -> {
-                                    ActionButton(
+                                    DisabledActionButton(
                                         labelResId = R.string.serversetup_action_use_phone,
                                         secondaryLabel = stringResource(
                                             R.string.serversetup_reason_no_phone_app
                                         ),
-                                        enabled = false,
-                                        transformationSpec = transformationSpec,
-                                        onClick = {}
+                                        transformationSpec = transformationSpec
                                     )
                                 }
 
-                                !state.compatible -> {
-                                    ActionButton(
+                                state.state == PhoneState.Unreachable -> {
+                                    DisabledActionButton(
+                                        labelResId = R.string.serversetup_action_use_phone,
+                                        secondaryLabel = stringResource(
+                                            R.string.serversetup_reason_phone_not_reachable,
+                                            state.phone.displayName
+                                        ),
+                                        transformationSpec = transformationSpec
+                                    )
+                                }
+
+                                state.state == PhoneState.Incompatible -> {
+                                    DisabledActionButton(
                                         labelResId = R.string.serversetup_action_use_phone,
                                         secondaryLabel = stringResource(
                                             R.string.serversetup_reason_phone_app_outdated
                                         ),
-                                        enabled = false,
-                                        transformationSpec = transformationSpec,
-                                        onClick = {}
+                                        transformationSpec = transformationSpec
                                     )
                                 }
 
@@ -284,6 +291,19 @@ private fun TransformingLazyColumnItemScope.ActionButton(
 )
 
 @Composable
+private fun TransformingLazyColumnItemScope.DisabledActionButton(
+    labelResId: Int,
+    secondaryLabel: String,
+    transformationSpec: TransformationSpec
+) = ActionButton(
+    labelResId = labelResId,
+    secondaryLabel = secondaryLabel,
+    enabled = false,
+    transformationSpec = transformationSpec,
+    onClick = {}
+)
+
+@Composable
 private fun TransformingLazyColumnItemScope.InputButton(
     labelResId: Int,
     value: String,
@@ -346,7 +366,7 @@ fun ServerSetupPreview() {
 
     ServerSetupScreen(
         stateFlow = MutableStateFlow(
-            SetupState.Choose(phone, compatible = true, hasConfig = false)
+            SetupState.Choose(phone, PhoneState.Available, hasConfig = false)
         ),
         onUpdateConfigSourceNode = {},
         onStartManualConfig = {},
